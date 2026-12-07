@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Photos</title>
+  <meta name="description" content="Shared photo albums. View and download full-resolution photos.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%231d1b19'/><circle cx='16' cy='17' r='6' fill='none' stroke='white' stroke-width='2.5'/><rect x='11' y='7' width='10' height='4' rx='1.5' fill='white'/></svg>">
+  <link rel="stylesheet" href="/shared-photos/styles.css">
+</head>
+<body>
+  <div id="banner"></div>
+  <main id="app" class="wrap"></main>
+  <footer class="wrap site-footer" id="footer"></footer>
+
+  <div id="lb" class="lb" hidden>
+    <div class="lb-top">
+      <div class="lb-title"><span id="lb-name"></span><small id="lb-meta"></small></div>
+      <div class="lb-actions">
+        <button class="lb-btn" id="lb-dl" title="Download (D)"></button>
+        <button class="lb-btn" id="lb-share" title="Share link"></button>
+        <button class="lb-btn" id="lb-trash" title="Move to Drive trash" hidden></button>
+        <button class="lb-btn" id="lb-close" title="Close (Esc)"></button>
+      </div>
+    </div>
+    <div class="lb-stage" id="lb-stage">
+      <button class="lb-nav prev" id="lb-prev" aria-label="Previous"></button>
+      <img id="lb-img" alt="">
+      <button class="lb-nav next" id="lb-next" aria-label="Next"></button>
+    </div>
+  </div>
+
+  <div id="selbar" class="selbar" hidden>
+    <span id="sel-count"></span>
+    <button class="btn" id="sel-all">Select all</button>
+    <button class="btn primary" id="sel-dl"></button>
+    <button class="btn" id="sel-cancel">Cancel</button>
+  </div>
+
+  <div id="drop" class="drop" hidden><div>Drop photos to upload</div></div>
+  <div id="toasts" class="toasts"></div>
+  <input type="file" id="file-input" accept="image/*,.heic,.heif" multiple hidden>
+
+  <script src="/shared-photos/config.js"></script>
+  <script src="/shared-photos/app.js"></script>
+</body>
+</html>
