@@ -17,6 +17,8 @@
   const MAIN_FOLDER = cleanId(C.rootFolderId);
   C.rootFolderId = LINK_FOLDER || MAIN_FOLDER;
   const DEMO = !C.apiKey || (!C.rootFolderId && !MAKER);
+  // hideIndex: the plain address doesn't list anything; people need a folder's own link.
+  const HIDDEN = !!C.hideIndex && !DEMO && !MAKER && !LINK_FOLDER && !SLUG;
   const API = 'https://www.googleapis.com/drive/v3';
   const UPLOAD = 'https://www.googleapis.com/upload/drive/v3';
   const FOLDER = 'application/vnd.google-apps.folder';
@@ -736,14 +738,14 @@
         <p class="tagline">Paste a Google Drive folder link to get a page where people can view and download its photos.
           Each folder gets its own link, so you can share as many as you like. In Drive, set the folder to
           <b>Share \u2192 Anyone with the link \u2192 Viewer</b> first.
-          ${shared.length ? `For a short link like <b>${esc(shortUrl(shared[0].name).replace(/^https?:\/\//, ''))}</b>, put the folder (or a Drive shortcut to it) inside <b>${esc(shared[0].name)}</b>.` : ''}</p>
+          ${C.hideIndex ? 'For a short link, put the folder (or a Drive shortcut to it) inside your main shared folder.' : shared.length ? `For a short link like <b>${esc(shortUrl(shared[0].name).replace(/^https?:\/\//, ''))}</b>, put the folder (or a Drive shortcut to it) inside <b>${esc(shared[0].name)}</b>.` : ''}</p>
       </header>
       <form class="maker" id="mk">
         <input id="mk-in" type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://drive.google.com/drive/folders/\u2026" required>
         <button class="btn primary" id="mk-go">Create link</button>
       </form>
       <div id="mk-out"></div>
-      ${shared.some(f => f.id !== freshId) ? `<h2 class="section-title" style="margin-top:44px">Shared folders</h2>
+      ${!C.hideIndex && shared.some(f => f.id !== freshId) ? `<h2 class="section-title" style="margin-top:44px">Shared folders</h2>
         <div class="links">${shared.filter(f => f.id !== freshId).map(l => linkRow(l, false, true)).join('')}</div>` : ''}
       ${links.length ? `<h2 class="section-title" style="margin-top:44px">Other links you made</h2>
         <div class="links">${links.map(l => linkRow(l)).join('')}</div>` : ''}`;
@@ -793,6 +795,11 @@
   async function start() {
     if (DEMO) $('#banner').innerHTML = '<div class="banner"><b>Demo mode</b>: showing sample photos. Add your Google Drive details to <code>config.js</code> (see README.md) to show your own.</div>';
     if (MAKER) return renderMaker();
+    if (HIDDEN) {
+      document.title = C.siteTitle;
+      app.innerHTML = `<div class="state"><h2>Photos are shared by link</h2><p>Use the link you were sent to see and download the photos.</p></div>`;
+      return;
+    }
     if (SLUG && !LINK_FOLDER && !DEMO) {
       // A short link: /shared-photos/<folder name>. Match the main folder or a folder inside it.
       loading();
