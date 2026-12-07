@@ -2,9 +2,16 @@
   'use strict';
 
   const C = Object.assign({ siteTitle: 'Photos', tagline: '', apiKey: '', rootFolderId: '', clientId: '' }, window.PHOTO_CONFIG || {});
-  // Accept a full Drive link or an ID with ?usp=… pasted on the end.
-  C.rootFolderId = String(C.rootFolderId || '').trim().replace(/^.*\/folders\//, '').replace(/[?#&].*$/, '');
-  const DEMO = !C.apiKey || !C.rootFolderId;
+  // Accept a full Drive link, an ?id= link, or an ID with ?usp=… pasted on the end.
+  const cleanId = v => String(v || '').trim().replace(/^.*\/folders\//, '').replace(/^.*[?&]id=/, '').replace(/[?#&/].*$/, '');
+  // Which folder to show: ?folder=<id or Drive link>, ?s=<name from config.shares>, else config.rootFolderId.
+  // ?new (or no folder at all) shows the page for making a share link.
+  const QS = new URLSearchParams(location.search);
+  const SHARES = C.shares || {};
+  const LINK_FOLDER = cleanId(QS.get('folder') || (QS.get('s') && SHARES[QS.get('s')]) || '');
+  const MAKER = !!C.apiKey && (QS.has('new') || (!LINK_FOLDER && !cleanId(C.rootFolderId)));
+  C.rootFolderId = LINK_FOLDER || cleanId(C.rootFolderId);
+  const DEMO = !C.apiKey || (!C.rootFolderId && !MAKER);
   const API = 'https://www.googleapis.com/drive/v3';
   const UPLOAD = 'https://www.googleapis.com/upload/drive/v3';
   const FOLDER = 'application/vnd.google-apps.folder';
@@ -92,7 +99,9 @@
     async function apiError(r) {
       let msg = `Google Drive returned ${r.status}.`;
       try { const j = await r.json(); if (j.error?.message) msg = j.error.message; } catch {}
-      if (r.status === 404) msg = 'Folder not found. Check rootFolderId in config.js and that the folder is shared as "Anyone with the link".';
+      if (r.status === 404) msg = LINK_FOLDER || MAKER
+        ? 'This folder can\u2019t be found. It may have been removed, or it isn\u2019t shared as \u201cAnyone with the link\u201d.'
+        : 'Folder not found. Check rootFolderId in config.js and that the folder is shared as "Anyone with the link".';
       else if (r.status === 403 && /API has not been used|disabled/i.test(msg)) msg = 'The Google Drive API is not enabled for this API key. Enable it in Google Cloud Console.';
       else if (r.status === 400 && /API key/i.test(msg)) msg = 'The API key in config.js is not valid.';
       else if (r.status === 403 && /referer|referrer/i.test(msg)) msg = "This website's address isn't allowed for the API key. Add it under the key's website restrictions.";
@@ -189,8 +198,13 @@
         }
       });
     }
+    async function info(id) {
+      const f = await req(`files/${id}`, { fields: 'id,name,mimeType' });
+      if (f.mimeType !== FOLDER) throw new Error('That link is to a single file, not a folder. Share the folder that contains the photos.');
+      return f;
+    }
     return {
-      root, albums, photos, folder, upload,
+      root, albums, photos, folder, upload, info,
       driveUrl: id => `https://drive.google.com/drive/folders/${id}`,
       invalidate(id) { if (id) photosP.delete(id); else photosP.clear(); albumsP = null; },
       async canEdit() { const f = await req(`files/${root}`, { fields: 'capabilities(canAddChildren)' }); return !!f.capabilities?.canAddChildren; },
@@ -636,8 +650,81 @@
     renderFooter();
   }
   function refresh() { renderedAlbum = null; route(); }
-  window.addEventListener('hashchange', route);
+  // ---------- share-link maker (?new) ----------
+  const RECENT_KEY = 'photo-share-links';
+  const recent = () => { try { return JSON.parse(localStorage.getItem(RECENT_KEY)) || []; } catch { return []; } };
+  const shareUrl = id => `${location.origin}${location.pathname}?folder=${id}`;
+  function renderMaker(freshId) {
+    document.title = `Share a folder · ${C.siteTitle}`;
+    const links = recent().filter(l => l.id !== freshId);
+    app.innerHTML = `
+      <header class="page-head">
+        <h1>Share a folder</h1>
+        <p class="tagline">Paste a Google Drive folder link to get a page where people can view and download its photos.
+          Each folder gets its own link, so you can share as many as you like. In Drive, set the folder to
+          <b>Share \u2192 Anyone with the link \u2192 Viewer</b> first.</p>
+      </header>
+      <form class="maker" id="mk">
+        <input id="mk-in" type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://drive.google.com/drive/folders/\u2026" required>
+        <button class="btn primary" id="mk-go">Create link</button>
+      </form>
+      <div id="mk-out"></div>
+      ${links.length ? `<h2 class="section-title" style="margin-top:44px">Your links</h2>
+        <div class="links">${links.map(l => linkRow(l)).join('')}</div>` : ''}`;
+    $('#mk').onsubmit = async e => {
+      e.preventDefault();
+      const id = cleanId($('#mk-in').value);
+      const out = $('#mk-out');
+      if (!/^[\w-]{10,}$/.test(id)) { out.innerHTML = '<p class="mk-err">That doesn\u2019t look like a Google Drive folder link.</p>'; return; }
+      $('#mk-go').disabled = true;
+      out.innerHTML = '<p class="meta">Checking the folder\u2026</p>';
+      try {
+        const f = await src.info(id);
+        const n = (await src.photos(id)).length;
+        const item = { id, name: f.name, url: shareUrl(id) };
+        localStorage.setItem(RECENT_KEY, JSON.stringify([item, ...recent().filter(l => l.id !== id)].slice(0, 30)));
+        renderMaker(id);
+        $('#mk-out').innerHTML = `<div class="link-new"><p class="meta">Link ready for <b>${esc(f.name)}</b>${n ? ` \u00b7 ${plural(n, 'photo')}` : ' \u00b7 albums inside'}</p>${linkRow(item, true)}</div>`;
+      } catch (err) {
+        out.innerHTML = `<p class="mk-err">${esc(err.message)}</p>`;
+        $('#mk-go').disabled = false;
+      }
+    };
+    renderFooter();
+  }
+  function linkRow(l, fresh) {
+    return `<div class="link-row${fresh ? ' fresh' : ''}" data-url="${esc(l.url)}" data-id="${esc(l.id)}">
+      <div class="link-name"><b>${esc(l.name)}</b><span>${esc(l.url)}</span></div>
+      <div class="link-btns">
+        <button class="btn${fresh ? ' primary' : ''}" data-mk="copy">Copy link</button>
+        <a class="btn" href="${esc(l.url)}" target="_blank" rel="noopener">Open</a>
+        ${fresh ? '' : `<button class="btn" data-mk="remove" title="Remove from this list">${ICON.close}</button>`}
+      </div></div>`;
+  }
+  app.addEventListener('click', async e => {
+    const b = e.target.closest('[data-mk]');
+    if (!b) return;
+    const row = b.closest('.link-row');
+    if (b.dataset.mk === 'copy') {
+      try { await navigator.clipboard.writeText(row.dataset.url); toast('Link copied').done(); }
+      catch { prompt('Copy this link:', row.dataset.url); }
+    } else if (b.dataset.mk === 'remove') {
+      localStorage.setItem(RECENT_KEY, JSON.stringify(recent().filter(l => l.id !== row.dataset.id)));
+      row.remove();
+    }
+  });
 
-  if (DEMO) $('#banner').innerHTML = '<div class="banner"><b>Demo mode</b>: showing sample photos. Add your Google Drive details to <code>config.js</code> (see README.md) to show your own.</div>';
-  route();
+  async function start() {
+    if (DEMO) $('#banner').innerHTML = '<div class="banner"><b>Demo mode</b>: showing sample photos. Add your Google Drive details to <code>config.js</code> (see README.md) to show your own.</div>';
+    if (MAKER) return renderMaker();
+    if (LINK_FOLDER) {
+      // A shared-folder link: title the page after the folder.
+      loading();
+      try { C.siteTitle = (await src.info(LINK_FOLDER)).name; }
+      catch (e) { renderError(e); $('.back')?.remove(); renderFooter(); return; }
+    }
+    window.addEventListener('hashchange', route);
+    route();
+  }
+  start();
 })();

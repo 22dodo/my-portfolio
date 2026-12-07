@@ -13,6 +13,14 @@ window.PHOTO_CONFIG = {
   // Each subfolder becomes an album. Photos directly inside it show as "More photos".
   rootFolderId: "1rOf9AB9p6P1YLnOw9A-xAHm4iVXsmRVw",
 
+  // Sharing more than one folder: every public Drive folder gets its own link,
+  //   <site>/?folder=<folder ID or full Drive link>
+  // Make links on the page <site>/?new (paste a Drive folder link, copy the result).
+  // Optional short names, used as <site>/?s=heffron :
+  shares: {
+    // heffron: "1rOf9AB9p6P1YLnOw9A-xAHm4iVXsmRVw",
+  },
+
   // Optional: OAuth web client ID. Lets you sign in on the site to upload photos,
   // create albums and remove photos. Leave empty to manage photos in Drive itself.
   clientId: "",
