@@ -13,7 +13,8 @@
   const SLUG = location.pathname.startsWith(BASE) ? slugify(decodeURIComponent(location.pathname.slice(BASE.length))) : '';
   const SHARES = C.shares || {};
   const LINK_FOLDER = cleanId(QS.get('folder') || (QS.get('s') && SHARES[QS.get('s')]) || '');
-  const MAKER = !!C.apiKey && (QS.has('new') || (!LINK_FOLDER && !SLUG && !cleanId(C.rootFolderId)));
+  if (QS.has('new') && C.adminUrl) location.replace(C.adminUrl); // link making lives behind a password
+  const MAKER = !!C.apiKey && !C.adminUrl && (QS.has('new') || (!LINK_FOLDER && !SLUG && !cleanId(C.rootFolderId)));
   const MAIN_FOLDER = cleanId(C.rootFolderId);
   C.rootFolderId = LINK_FOLDER || MAIN_FOLDER;
   const DEMO = !C.apiKey || (!C.rootFolderId && !MAKER);
@@ -100,7 +101,7 @@
   // ---------- Google Drive data source ----------
   function driveSource() {
     let root = C.rootFolderId;
-    let albumsP = null;
+    let albumsP = null, noAlbums = false;
     const photosP = new Map();
 
     async function apiError(r) {
@@ -161,6 +162,7 @@
       return photosP.get(id);
     }
     function albums() {
+      if (noAlbums) return Promise.resolve([]);
       if (!albumsP) {
         albumsP = list(`'${root}' in parents and mimeType='${FOLDER}' and trashed=false`, 'id,name')
           .then(fs => Promise.all(fs.map(async f => ({ id: f.id, name: f.name, photos: await photos(f.id) }))));
@@ -220,7 +222,7 @@
     }
     return {
       get root() { return root; },
-      setRoot(id) { root = id; albumsP = null; photosP.clear(); },
+      setRoot(id, opts = {}) { root = id; albumsP = null; photosP.clear(); noAlbums = !!opts.noAlbums; },
       shares, albums, photos, folder, upload, info,
       driveUrl: id => `https://drive.google.com/drive/folders/${id}`,
       invalidate(id) { if (id) photosP.delete(id); else photosP.clear(); albumsP = null; },
@@ -792,6 +794,19 @@
     }
   });
 
+  // Links deleted on the password-protected links page are turned off here.
+  async function isDeleted(id) {
+    if (!C.adminUrl || !id) return false;
+    try {
+      const r = await fetch(`${C.adminUrl}/status?id=${encodeURIComponent(id)}`, { cache: 'no-store' });
+      return r.ok && !!(await r.json()).deleted;
+    } catch { return false; }
+  }
+  function renderRemoved() {
+    document.title = C.siteTitle = 'Link removed';
+    app.innerHTML = '<div class="state"><h2>This link has been removed</h2><p>Ask the person who sent it for a new link.</p></div>';
+  }
+
   async function start() {
     if (DEMO) $('#banner').innerHTML = '<div class="banner"><b>Demo mode</b>: showing sample photos. Add your Google Drive details to <code>config.js</code> (see README.md) to show your own.</div>';
     if (MAKER) return renderMaker();
@@ -805,14 +820,17 @@
       loading();
       try {
         const main = await src.info(C.rootFolderId);
-        const hit = slugify(main.name) === SLUG ? { id: main.id, name: main.name } : (await src.shares()).find(f => f.slug === SLUG);
+        const hit = (await src.shares()).find(f => f.slug === SLUG) || (slugify(main.name) === SLUG ? { id: main.id, name: main.name, main: true } : null);
         if (!hit) throw new Error('There\u2019s no shared folder at this address. Check the link you were sent.');
-        src.setRoot(hit.id);
+        // With hideIndex, the main folder's link shows only its own photos, never the other shared folders.
+        if (await isDeleted(hit.id)) return renderRemoved();
+        src.setRoot(hit.id, { noAlbums: hit.main && C.hideIndex });
         C.siteTitle = hit.name;
       } catch (e) { renderError(e); $('.back')?.remove(); renderFooter(); return; }
     } else if (LINK_FOLDER) {
       // A shared-folder link: title the page after the folder.
       loading();
+      if (await isDeleted(LINK_FOLDER)) return renderRemoved();
       try { C.siteTitle = (await src.info(LINK_FOLDER)).name; }
       catch (e) { renderError(e); $('.back')?.remove(); renderFooter(); return; }
     }
