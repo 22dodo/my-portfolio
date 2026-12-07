@@ -193,3 +193,12 @@ h1 { font-size: clamp(28px, 4.2vw, 46px); line-height: 1.1; letter-spacing: -0.0
   .maker { flex-direction: column; }
   .link-row { flex-direction: column; align-items: stretch; }
 }
+
+/* Viewer zoom: click the photo for full resolution, click again to fit */
+.lb-stage.can-zoom img { cursor: zoom-in; }
+.lb-stage.zoomed { display: block; overflow: auto; padding: 0; touch-action: auto; }
+.lb-stage.zoomed img { max-width: none; max-height: none; display: block; cursor: zoom-out; }
+.lb-stage.zoomed .lb-nav { display: none; }
+/* Fit any image size (including originals) inside the viewer */
+.lb-stage:not(.zoomed) img { position: absolute; inset: 0 70px 24px; margin: auto; max-width: calc(100% - 140px); max-height: calc(100% - 24px); }
+@media (max-width: 640px) { .lb-stage:not(.zoomed) img { inset: 0 0 20px; max-width: 100%; max-height: calc(100% - 20px); } }
