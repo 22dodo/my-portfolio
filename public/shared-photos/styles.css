@@ -171,3 +171,34 @@ h1 { font-size: clamp(28px, 4.2vw, 46px); line-height: 1.1; letter-spacing: -0.0
 @keyframes spin { to { transform: rotate(360deg); } }
 
 .site-footer { color: var(--muted); font-size: 13px; padding-bottom: 40px; display: flex; gap: 14px; flex-wrap: wrap; align-items: center; }
+
+/* Share-link maker */
+.maker { display: flex; gap: 8px; max-width: 760px; }
+.maker input {
+  flex: 1; min-width: 0; height: 44px; padding: 0 16px; border-radius: 999px;
+  border: 1px solid var(--line); background: var(--card); color: var(--fg); font: inherit; font-size: 15px;
+}
+.maker input:focus { outline: 2px solid var(--blue); outline-offset: 1px; border-color: transparent; }
+.maker .btn { height: 44px; }
+.mk-err { color: #c0392b; }
+.link-new { margin-top: 20px; max-width: 760px; }
+.links { display: flex; flex-direction: column; gap: 8px; max-width: 760px; padding-bottom: 60px; }
+.link-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 12px 12px 18px; border: 1px solid var(--line); background: var(--card); border-radius: 14px; }
+.link-row.fresh { border-color: var(--blue); }
+.link-name { min-width: 0; display: flex; flex-direction: column; }
+.link-name span { color: var(--muted); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.link-btns { display: flex; gap: 6px; flex: none; }
+.link-btns .btn { height: 34px; padding: 0 12px; }
+@media (max-width: 640px) {
+  .maker { flex-direction: column; }
+  .link-row { flex-direction: column; align-items: stretch; }
+}
+
+/* Viewer zoom: click the photo for full resolution, click again to fit */
+.lb-stage.can-zoom img { cursor: zoom-in; }
+.lb-stage.zoomed { display: block; overflow: auto; padding: 0; touch-action: auto; }
+.lb-stage.zoomed img { max-width: none; max-height: none; display: block; cursor: zoom-out; }
+.lb-stage.zoomed .lb-nav { display: none; }
+/* Fit any image size (including originals) inside the viewer */
+.lb-stage:not(.zoomed) img { position: absolute; inset: 0 70px 24px; margin: auto; max-width: calc(100% - 140px); max-height: calc(100% - 24px); }
+@media (max-width: 640px) { .lb-stage:not(.zoomed) img { inset: 0 0 20px; max-width: 100%; max-height: calc(100% - 20px); } }

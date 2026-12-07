@@ -2,9 +2,21 @@
   'use strict';
 
   const C = Object.assign({ siteTitle: 'Photos', tagline: '', apiKey: '', rootFolderId: '', clientId: '' }, window.PHOTO_CONFIG || {});
-  // Accept a full Drive link or an ID with ?usp=… pasted on the end.
-  C.rootFolderId = String(C.rootFolderId || '').trim().replace(/^.*\/folders\//, '').replace(/[?#&].*$/, '');
-  const DEMO = !C.apiKey || !C.rootFolderId;
+  // Accept a full Drive link, an ?id= link, or an ID with ?usp=… pasted on the end.
+  const cleanId = v => String(v || '').trim().replace(/^.*\/folders\//, '').replace(/^.*[?&]id=/, '').replace(/[?#&/].*$/, '');
+  // Which folder to show: ?folder=<id or Drive link>, ?s=<name from config.shares>, else config.rootFolderId.
+  // ?new (or no folder at all) shows the page for making a share link.
+  const QS = new URLSearchParams(location.search);
+  const slugify = n => String(n).normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+  // The page lives in a directory (e.g. /shared-photos/); anything after it is a folder name: /shared-photos/heffron
+  const BASE = new URL('.', document.currentScript.src).pathname;
+  const SLUG = location.pathname.startsWith(BASE) ? slugify(decodeURIComponent(location.pathname.slice(BASE.length))) : '';
+  const SHARES = C.shares || {};
+  const LINK_FOLDER = cleanId(QS.get('folder') || (QS.get('s') && SHARES[QS.get('s')]) || '');
+  const MAKER = !!C.apiKey && (QS.has('new') || (!LINK_FOLDER && !SLUG && !cleanId(C.rootFolderId)));
+  const MAIN_FOLDER = cleanId(C.rootFolderId);
+  C.rootFolderId = LINK_FOLDER || MAIN_FOLDER;
+  const DEMO = !C.apiKey || (!C.rootFolderId && !MAKER);
   const API = 'https://www.googleapis.com/drive/v3';
   const UPLOAD = 'https://www.googleapis.com/upload/drive/v3';
   const FOLDER = 'application/vnd.google-apps.folder';
@@ -85,14 +97,16 @@
 
   // ---------- Google Drive data source ----------
   function driveSource() {
-    const root = C.rootFolderId;
+    let root = C.rootFolderId;
     let albumsP = null;
     const photosP = new Map();
 
     async function apiError(r) {
       let msg = `Google Drive returned ${r.status}.`;
       try { const j = await r.json(); if (j.error?.message) msg = j.error.message; } catch {}
-      if (r.status === 404) msg = 'Folder not found. Check rootFolderId in config.js and that the folder is shared as "Anyone with the link".';
+      if (r.status === 404) msg = LINK_FOLDER || MAKER
+        ? 'This folder can\u2019t be found. It may have been removed, or it isn\u2019t shared as \u201cAnyone with the link\u201d.'
+        : 'Folder not found. Check rootFolderId in config.js and that the folder is shared as "Anyone with the link".';
       else if (r.status === 403 && /API has not been used|disabled/i.test(msg)) msg = 'The Google Drive API is not enabled for this API key. Enable it in Google Cloud Console.';
       else if (r.status === 400 && /API key/i.test(msg)) msg = 'The API key in config.js is not valid.';
       else if (r.status === 403 && /referer|referrer/i.test(msg)) msg = "This website's address isn't allowed for the API key. Add it under the key's website restrictions.";
@@ -189,8 +203,23 @@
         }
       });
     }
+    async function info(id) {
+      const f = await req(`files/${id}`, { fields: 'id,name,mimeType' });
+      if (f.mimeType !== FOLDER) throw new Error('That link is to a single file, not a folder. Share the folder that contains the photos.');
+      return f;
+    }
+    // Folders (or Drive shortcuts to folders) directly inside the configured folder,
+    // each reachable at <site>/<slug of its name>.
+    async function shares() {
+      const fs = await list(`'${C.rootFolderId}' in parents and (mimeType='${FOLDER}' or mimeType='application/vnd.google-apps.shortcut') and trashed=false`,
+        'id,name,mimeType,shortcutDetails(targetId,targetMimeType)');
+      return fs.filter(f => f.mimeType === FOLDER || f.shortcutDetails?.targetMimeType === FOLDER)
+        .map(f => ({ id: f.mimeType === FOLDER ? f.id : f.shortcutDetails.targetId, name: f.name, slug: slugify(f.name) }));
+    }
     return {
-      root, albums, photos, folder, upload,
+      get root() { return root; },
+      setRoot(id) { root = id; albumsP = null; photosP.clear(); },
+      shares, albums, photos, folder, upload, info,
       driveUrl: id => `https://drive.google.com/drive/folders/${id}`,
       invalidate(id) { if (id) photosP.delete(id); else photosP.clear(); albumsP = null; },
       async canEdit() { const f = await req(`files/${root}`, { fields: 'capabilities(canAddChildren)' }); return !!f.capabilities?.canAddChildren; },
@@ -327,6 +356,11 @@
     catch { prompt('Copy this link:', url); }
   }
 
+  // ---------- links inside the page ----------
+  let rootIsHome = false; // the shared folder has no subfolders: show its photos on the home page
+  const albumHash = id => id === src.root && rootIsHome ? '#/' : `#/a/${id}`;
+  const photoHash = (id, pid) => id === src.root && rootIsHome ? `#/p/${pid}` : `#/a/${id}/${pid}`;
+
   // ---------- rendering ----------
   let view = { albumId: null, photos: [], name: '' };
   const selected = new Set();
@@ -350,7 +384,7 @@
   function tileHTML(p, i, albumId) {
     const r = Math.max(0.4, Math.min(3, p.w / p.h)).toFixed(4);
     const alt = p.thumbAlt ? ` data-alt="${esc(p.thumbAlt(THUMB_H))}"` : '';
-    return `<a class="tile${selected.has(p.id) ? ' sel' : ''}" href="#/a/${albumId}/${p.id}" data-i="${i}" style="--r:${r}">
+    return `<a class="tile${selected.has(p.id) ? ' sel' : ''}" href="${photoHash(albumId, p.id)}" data-i="${i}" style="--r:${r}">
       <i></i><img loading="lazy" decoding="async" src="${esc(p.thumb(THUMB_H))}"${alt} alt="${esc(p.name)}">
       <button class="check" data-act="check" aria-label="Select ${esc(p.name)}">${ICON.check}</button></a>`;
   }
@@ -362,7 +396,7 @@
     const owner = isOwner();
     const shown = owner ? albums : albums.filter(a => a.photos.length);
     if (!shown.length && !owner) {
-      if (rootPhotos.length) return location.replace(`#/a/${src.root}`);
+      if (rootPhotos.length) { rootIsHome = true; return renderAlbum(src.root); }
       app.innerHTML = `<header class="page-head"><h1>${esc(C.siteTitle)}</h1></header><div class="state"><h2>No photos yet</h2><p>Add photos or folders to your shared Google Drive folder and they'll appear here.</p></div>`;
       return;
     }
@@ -474,34 +508,67 @@
   $('#lb-close').innerHTML = ICON.close; $('#lb-close').classList.add('icon');
   $('#lb-prev').innerHTML = ICON.left; $('#lb-next').innerHTML = ICON.right;
 
-  function preload(p) { if (p) { const im = new Image(); im.src = p.full; } }
+  const VIEWABLE = /^image\/(jpeg|png|webp|gif|avif)$/;
+  function setLbImage(url, original) {
+    lb.img.src = url;
+    lb.img.classList.remove('loading');
+    lb.original = !!original;
+    $('#lb-stage').classList.toggle('can-zoom', true);
+  }
+  // Load the untouched original through the Drive API (not throttled like the image CDN).
+  function loadOriginal(p, token) {
+    if (lb.original || lb.origLoading === token || (p.type && !VIEWABLE.test(p.type))) return Promise.resolve();
+    lb.origLoading = token;
+    $('#lb-res').textContent = ' · loading full resolution…';
+    return getBlob(p).then(b => {
+      if (token !== lb.token) return;
+      if (lb.objUrl) URL.revokeObjectURL(lb.objUrl);
+      lb.objUrl = URL.createObjectURL(b);
+      setLbImage(lb.objUrl, true);
+      $('#lb-res').textContent = ' · full resolution';
+    }).catch(() => { if (token === lb.token) $('#lb-res').textContent = ''; });
+  }
   function showPhoto(i) {
     const p = view.photos[i];
     if (!p) return;
+    setZoom(false);
     lb.i = i;
     const token = ++lb.token;
+    lb.original = false;
     lb.el.hidden = false;
     document.body.classList.add('lb-open');
     $('#lb-name').textContent = p.name;
-    $('#lb-meta').textContent = [`${i + 1} of ${view.photos.length}`, fmtDate(p.date), fmtSize(p.size), `${p.w}×${p.h}`].filter(Boolean).join(' · ');
+    $('#lb-meta').innerHTML = esc([`${i + 1} of ${view.photos.length}`, fmtDate(p.date), fmtSize(p.size), `${p.w}×${p.h}`].filter(Boolean).join(' · ')) + '<span id="lb-res"></span>';
     $('#lb-prev').disabled = i === 0;
     $('#lb-next').disabled = i === view.photos.length - 1;
     $('#lb-trash').hidden = !isOwner();
-    // Show the cached thumbnail instantly, then swap in the large version.
+    // Show the cached thumbnail instantly, then a large version. If the large
+    // version is slow or throttled, fetch the original file instead.
     lb.img.src = p.thumb(THUMB_H);
     lb.img.classList.add('loading');
+    let shown = false;
     const full = new Image();
-    full.onload = () => { if (token === lb.token) { lb.img.src = full.src; lb.img.classList.remove('loading'); } };
-    let fullTries = 0;
-    full.onerror = () => {
-      if (token !== lb.token || fullTries >= 4) return;
-      const next = fullTries++ % 2 === 0 && p.fullAlt ? p.fullAlt : p.full;
-      setTimeout(() => { if (token === lb.token) full.src = next; }, 700 * 2 ** fullTries);
-    };
+    full.onload = () => { if (token === lb.token && !lb.original) { shown = true; setLbImage(full.src); } };
+    full.onerror = () => { if (token === lb.token && !shown) loadOriginal(p, token); };
     full.src = p.full;
-    preload(view.photos[i + 1]); preload(view.photos[i - 1]);
+    setTimeout(() => { if (token === lb.token && !shown) loadOriginal(p, token); }, 2500);
     if (TOUCH) getBlob(p).catch(() => {}); // warm up so "Save" opens the share sheet immediately
   }
+  function setZoom(on, ev) {
+    const stage = $('#lb-stage');
+    if (!on) { stage.classList.remove('zoomed'); stage.scrollTo(0, 0); return; }
+    const r = lb.img.getBoundingClientRect();
+    const fx = ev ? (ev.clientX - r.left) / r.width : 0.5, fy = ev ? (ev.clientY - r.top) / r.height : 0.5;
+    stage.classList.add('zoomed');
+    const center = () => {
+      stage.scrollLeft = lb.img.offsetWidth * fx - stage.clientWidth / 2;
+      stage.scrollTop = lb.img.offsetHeight * fy - stage.clientHeight / 2;
+    };
+    center();
+    const p = view.photos[lb.i];
+    if (!lb.original && p) loadOriginal(p, lb.token).then(() => { if (stage.classList.contains('zoomed')) requestAnimationFrame(center); });
+  }
+  lb.img.addEventListener('click', e => { e.stopPropagation(); setZoom(!$('#lb-stage').classList.contains('zoomed'), e); });
   function openLightbox(photoId) {
     const i = view.photos.findIndex(p => p.id === photoId);
     if (i < 0) return closeLightbox();
@@ -512,15 +579,17 @@
     if (lb.el.hidden) return;
     lb.el.hidden = true; lb.i = -1; lb.token++;
     lb.img.removeAttribute('src');
+    setZoom(false);
+    if (lb.objUrl) { URL.revokeObjectURL(lb.objUrl); lb.objUrl = null; }
     document.body.classList.remove('lb-open');
   }
   const go = d => {
     const p = view.photos[lb.i + d];
-    if (p) location.replace(`#/a/${view.albumId}/${p.id}`);
+    if (p) location.replace(photoHash(view.albumId, p.id));
   };
   const exitLightbox = () => {
     if (history.state?.lb) history.back();
-    else location.replace(`#/a/${view.albumId}`);
+    else location.replace(albumHash(view.albumId));
   };
   $('#lb-prev').onclick = () => go(-1);
   $('#lb-next').onclick = () => go(1);
@@ -530,12 +599,12 @@
   $('#lb-trash').onclick = async () => {
     const p = view.photos[lb.i];
     if (!confirm(`Move "${p.name}" to the Google Drive trash? You can restore it from Drive for 30 days.`)) return;
-    try { await src.trash(p.id); toast('Moved to Drive trash').done(); src.invalidate(view.albumId); location.replace(`#/a/${view.albumId}`); refresh(); }
+    try { await src.trash(p.id); toast('Moved to Drive trash').done(); src.invalidate(view.albumId); location.replace(albumHash(view.albumId)); refresh(); }
     catch (e) { toast(e.message).error(); }
   };
   $('#lb-stage').addEventListener('click', e => { if (e.target.id === 'lb-stage') exitLightbox(); });
   let touchX = null, touchY = null;
-  $('#lb-stage').addEventListener('touchstart', e => { touchX = e.touches[0].clientX; touchY = e.touches[0].clientY; }, { passive: true });
+  $('#lb-stage').addEventListener('touchstart', e => { if ($('#lb-stage').classList.contains('zoomed') || e.touches.length > 1) { touchX = null; return; } touchX = e.touches[0].clientX; touchY = e.touches[0].clientY; }, { passive: true });
   $('#lb-stage').addEventListener('touchend', e => {
     if (touchX == null) return;
     const dx = e.changedTouches[0].clientX - touchX, dy = e.changedTouches[0].clientY - touchY;
@@ -545,7 +614,8 @@
   });
   document.addEventListener('keydown', e => {
     if (lb.el.hidden) { if (e.key === 'Escape' && app.classList.contains('selecting')) setSelecting(false); return; }
-    if (e.key === 'ArrowRight') go(1);
+    if (e.key === 'Escape' && $('#lb-stage').classList.contains('zoomed')) setZoom(false);
+    else if (e.key === 'ArrowRight') go(1);
     else if (e.key === 'ArrowLeft') go(-1);
     else if (e.key === 'Escape') exitLightbox();
     else if (e.key.toLowerCase() === 'd' && !e.metaKey && !e.ctrlKey) downloadOne(view.photos[lb.i]);
@@ -582,7 +652,7 @@
   }
   $('#file-input').onchange = e => { if (e.target.files.length) uploadFiles(e.target.files); e.target.value = ''; };
   let dragDepth = 0;
-  const canDrop = () => isOwner() && view.albumId && location.hash.startsWith('#/a/');
+  const canDrop = () => isOwner() && !!view.albumId;
   document.addEventListener('dragenter', e => { if (canDrop() && e.dataTransfer.types.includes('Files')) { dragDepth++; $('#drop').hidden = false; } });
   document.addEventListener('dragleave', () => { if (dragDepth && --dragDepth === 0) $('#drop').hidden = true; });
   document.addEventListener('dragover', e => { if (canDrop()) e.preventDefault(); });
@@ -621,12 +691,17 @@
   // ---------- router ----------
   let renderedAlbum = null;
   async function route() {
-    const m = location.hash.match(/^#\/a\/([\w-]+)(?:\/([\w-]+))?/);
+    let m = location.hash.match(/^#\/a\/([\w-]+)(?:\/([\w-]+))?/);
+    const pm = location.hash.match(/^#\/p\/([\w-]+)/);
     try {
-      if (!m) {
+      if (pm && !rootIsHome) { await renderHome(); renderedAlbum = rootIsHome ? src.root : null; }
+      if (pm) m = [null, src.root, pm[1]];
+      if (!m && rootIsHome && renderedAlbum === src.root) { closeLightbox(); }
+      else if (!m) {
         closeLightbox(); renderedAlbum = null; view = { albumId: null, photos: [], name: '' };
         setSelecting(false);
         await renderHome();
+        if (rootIsHome) renderedAlbum = src.root;
       } else {
         const [, albumId, photoId] = m;
         if (renderedAlbum !== albumId) { closeLightbox(); renderedAlbum = albumId; await renderAlbum(albumId); }
@@ -636,8 +711,106 @@
     renderFooter();
   }
   function refresh() { renderedAlbum = null; route(); }
-  window.addEventListener('hashchange', route);
+  // ---------- share-link maker (?new) ----------
+  const RECENT_KEY = 'photo-share-links';
+  const recent = () => { try { return JSON.parse(localStorage.getItem(RECENT_KEY)) || []; } catch { return []; } };
+  const shortUrl = name => `${location.origin}${BASE}${slugify(name)}`;
+  let sharedP = null; // [{id, name, url}] for the main folder and the folders inside it
+  const sharedFolders = () => sharedP ||= (async () => {
+    if (!MAIN_FOLDER) return [];
+    const [main, inside] = await Promise.all([src.info(MAIN_FOLDER), src.shares()]);
+    return [main, ...inside].map(f => ({ id: f.id, name: f.name, url: shortUrl(f.name) }));
+  })().catch(() => []);
+  async function shareUrl(id) {
+    const hit = (await sharedFolders()).find(f => f.id === id);
+    return hit ? hit.url : `${location.origin}${BASE}?folder=${id}`;
+  }
+  async function renderMaker(freshId) {
+    document.title = `Share a folder · ${C.siteTitle}`;
+    loading();
+    const shared = await sharedFolders();
+    const links = recent().filter(l => l.id !== freshId && !shared.some(f => f.id === l.id));
+    app.innerHTML = `
+      <header class="page-head">
+        <h1>Share a folder</h1>
+        <p class="tagline">Paste a Google Drive folder link to get a page where people can view and download its photos.
+          Each folder gets its own link, so you can share as many as you like. In Drive, set the folder to
+          <b>Share \u2192 Anyone with the link \u2192 Viewer</b> first.
+          ${shared.length ? `For a short link like <b>${esc(shortUrl(shared[0].name).replace(/^https?:\/\//, ''))}</b>, put the folder (or a Drive shortcut to it) inside <b>${esc(shared[0].name)}</b>.` : ''}</p>
+      </header>
+      <form class="maker" id="mk">
+        <input id="mk-in" type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://drive.google.com/drive/folders/\u2026" required>
+        <button class="btn primary" id="mk-go">Create link</button>
+      </form>
+      <div id="mk-out"></div>
+      ${shared.some(f => f.id !== freshId) ? `<h2 class="section-title" style="margin-top:44px">Shared folders</h2>
+        <div class="links">${shared.filter(f => f.id !== freshId).map(l => linkRow(l, false, true)).join('')}</div>` : ''}
+      ${links.length ? `<h2 class="section-title" style="margin-top:44px">Other links you made</h2>
+        <div class="links">${links.map(l => linkRow(l)).join('')}</div>` : ''}`;
+    $('#mk').onsubmit = async e => {
+      e.preventDefault();
+      const id = cleanId($('#mk-in').value);
+      const out = $('#mk-out');
+      if (!/^[\w-]{10,}$/.test(id)) { out.innerHTML = '<p class="mk-err">That doesn\u2019t look like a Google Drive folder link.</p>'; return; }
+      $('#mk-go').disabled = true;
+      out.innerHTML = '<p class="meta">Checking the folder\u2026</p>';
+      try {
+        const f = await src.info(id);
+        const n = (await src.photos(id)).length;
+        const item = { id, name: f.name, url: await shareUrl(id) };
+        if (item.url.includes('?folder=')) localStorage.setItem(RECENT_KEY, JSON.stringify([item, ...recent().filter(l => l.id !== id)].slice(0, 30)));
+        await renderMaker(id);
+        $('#mk-out').innerHTML = `<div class="link-new"><p class="meta">Link ready for <b>${esc(f.name)}</b>${n ? ` \u00b7 ${plural(n, 'photo')}` : ' \u00b7 albums inside'}</p>${linkRow(item, true)}</div>`;
+      } catch (err) {
+        out.innerHTML = `<p class="mk-err">${esc(err.message)}</p>`;
+        $('#mk-go').disabled = false;
+      }
+    };
+    renderFooter();
+  }
+  function linkRow(l, fresh, fixed) {
+    return `<div class="link-row${fresh ? ' fresh' : ''}" data-url="${esc(l.url)}" data-id="${esc(l.id)}">
+      <div class="link-name"><b>${esc(l.name)}</b><span>${esc(l.url)}</span></div>
+      <div class="link-btns">
+        <button class="btn${fresh ? ' primary' : ''}" data-mk="copy">Copy link</button>
+        <a class="btn" href="${esc(l.url)}" target="_blank" rel="noopener">Open</a>
+        ${fresh || fixed ? '' : `<button class="btn" data-mk="remove" title="Remove from this list">${ICON.close}</button>`}
+      </div></div>`;
+  }
+  app.addEventListener('click', async e => {
+    const b = e.target.closest('[data-mk]');
+    if (!b) return;
+    const row = b.closest('.link-row');
+    if (b.dataset.mk === 'copy') {
+      try { await navigator.clipboard.writeText(row.dataset.url); toast('Link copied').done(); }
+      catch { prompt('Copy this link:', row.dataset.url); }
+    } else if (b.dataset.mk === 'remove') {
+      localStorage.setItem(RECENT_KEY, JSON.stringify(recent().filter(l => l.id !== row.dataset.id)));
+      row.remove();
+    }
+  });
 
-  if (DEMO) $('#banner').innerHTML = '<div class="banner"><b>Demo mode</b>: showing sample photos. Add your Google Drive details to <code>config.js</code> (see README.md) to show your own.</div>';
-  route();
+  async function start() {
+    if (DEMO) $('#banner').innerHTML = '<div class="banner"><b>Demo mode</b>: showing sample photos. Add your Google Drive details to <code>config.js</code> (see README.md) to show your own.</div>';
+    if (MAKER) return renderMaker();
+    if (SLUG && !LINK_FOLDER && !DEMO) {
+      // A short link: /shared-photos/<folder name>. Match the main folder or a folder inside it.
+      loading();
+      try {
+        const main = await src.info(C.rootFolderId);
+        const hit = slugify(main.name) === SLUG ? { id: main.id, name: main.name } : (await src.shares()).find(f => f.slug === SLUG);
+        if (!hit) throw new Error('There\u2019s no shared folder at this address. Check the link you were sent.');
+        src.setRoot(hit.id);
+        C.siteTitle = hit.name;
+      } catch (e) { renderError(e); $('.back')?.remove(); renderFooter(); return; }
+    } else if (LINK_FOLDER) {
+      // A shared-folder link: title the page after the folder.
+      loading();
+      try { C.siteTitle = (await src.info(LINK_FOLDER)).name; }
+      catch (e) { renderError(e); $('.back')?.remove(); renderFooter(); return; }
+    }
+    window.addEventListener('hashchange', route);
+    route();
+  }
+  start();
 })();
