@@ -21,6 +21,10 @@ window.PHOTO_CONFIG = {
     // heffron: "1rOf9AB9p6P1YLnOw9A-xAHm4iVXsmRVw",
   },
 
+  // true: the site's plain address shows no photos or folder list; people need
+  // a folder's own link (e.g. <site>/heffron). false: it shows the main folder.
+  hideIndex: true,
+
   // Optional: OAuth web client ID. Lets you sign in on the site to upload photos,
   // create albums and remove photos. Leave empty to manage photos in Drive itself.
   clientId: "",
