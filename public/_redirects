@@ -1,0 +1,3 @@
+# Short links to a shared Drive folder: /shared-photos/<folder-name>
+# (real files such as /shared-photos/app.js are served as normal)
+/shared-photos/*  /shared-photos/index.html  200
