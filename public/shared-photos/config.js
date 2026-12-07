@@ -25,6 +25,10 @@ window.PHOTO_CONFIG = {
   // a folder's own link (e.g. <site>/heffron). false: it shows the main folder.
   hideIndex: true,
 
+  // Password-protected page that lists all active links (served by the website).
+  // <site>/?new sends you there.
+  adminUrl: "/photo-links",
+
   // Optional: OAuth web client ID. Lets you sign in on the site to upload photos,
   // create albums and remove photos. Leave empty to manage photos in Drive itself.
   clientId: "",
