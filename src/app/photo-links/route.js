@@ -87,6 +87,29 @@ export async function POST(req) {
     return Response.json({ ok: true, slug }, { headers: noStore });
   }
 
+  if (body.action === "ids") {
+    // Photo IDs of a link (and its albums), so the page can warm up the image cache.
+    const link = links.find((l) => l.slug === body.slug);
+    if (!link) return Response.json({ error: "That link doesn't exist." }, { status: 404, headers: noStore });
+    const cfg = await siteConfig(origin);
+    const list = async (q) => {
+      const out = []; let pageToken = "";
+      do {
+        const params = { q, fields: "nextPageToken,files(id,mimeType)", pageSize: "1000", includeItemsFromAllDrives: "true", orderBy: "name_natural" };
+        if (pageToken) params.pageToken = pageToken;
+        const j = await drive(cfg, origin, "files", params);
+        out.push(...j.files); pageToken = j.nextPageToken;
+      } while (pageToken);
+      return out;
+    };
+    const items = await list(`'${link.id}' in parents and trashed=false`);
+    const ids = items.filter((f) => f.mimeType?.startsWith("image/")).map((f) => f.id);
+    for (const sub of items.filter((f) => f.mimeType === FOLDER)) {
+      (await list(`'${sub.id}' in parents and mimeType contains 'image/' and trashed=false`)).forEach((f) => ids.push(f.id));
+    }
+    return Response.json({ ids }, { headers: noStore });
+  }
+
   return Response.json({ error: "Bad request." }, { status: 400, headers: noStore });
 }
 
@@ -108,12 +131,13 @@ export async function GET(req) {
       <div class="info">
         <b>${esc(l.name)}</b>
         <span class="url">${esc(link.replace(/^https?:\/\//, ""))}</span>
-        <span class="meta">${meta}</span>
+        <span class="meta">${meta}<span class="warm" data-warm-status="${esc(l.slug)}"></span></span>
       </div>
       <div class="btns">
         <button class="btn primary" data-copy="${esc(link)}">Copy link</button>
         <a class="btn" href="${esc(link)}" target="_blank" rel="noopener">Open</a>
         <a class="btn" href="https://drive.google.com/drive/folders/${esc(l.id)}" target="_blank" rel="noopener">Drive</a>
+        <button class="btn" data-warm="${esc(l.slug)}" title="Load every photo once so they open fast for everyone">Prepare</button>
         <button class="btn danger" data-delete="${esc(l.slug)}" data-name="${esc(l.name)}">Delete</button>
       </div>
     </div>`;
@@ -149,7 +173,7 @@ h2{font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:var(--mute
 .btns{display:flex;gap:6px;flex:none}
 .btn{display:inline-flex;align-items:center;height:34px;padding:0 13px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--fg);font:inherit;font-size:14px;font-weight:550;cursor:pointer;text-decoration:none;white-space:nowrap}
 .btn:hover{border-color:var(--muted)}.btn.primary{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
-.btn.danger{color:#c0392b}.btn.danger:hover{border-color:#c0392b}.btn:disabled{opacity:.5}
+.warm{margin-left:6px}.btn.danger{color:#c0392b}.btn.danger:hover{border-color:#c0392b}.btn:disabled{opacity:.5}
 form{display:flex;gap:8px}input{flex:1;min-width:0;height:42px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--fg);font:inherit}
 input.short{flex:0 1 220px}form .btn{height:42px;padding:0 20px}#msg{margin-top:10px}.err{color:#c0392b;margin:0}
 @media (max-width:640px){.row{flex-direction:column;align-items:stretch}.btns{flex-wrap:wrap}form{flex-direction:column}input.short{flex:1}}`;
@@ -163,7 +187,31 @@ const post = async (data) => {
   return j;
 };
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+// Warm-up: load each photo through the same cached addresses the photo page uses,
+// so the first visitors don't wait for Google.
+const img = (id, size, q) => '/.netlify/images?url=' + encodeURIComponent('/photo-links/img/' + id + '/' + size) + '&q=' + q;
+const loadImg = src => new Promise(res => { const i = new Image(); i.onload = i.onerror = res; i.src = src; });
+async function warm(slug) {
+  const status = document.querySelector('[data-warm-status="' + slug + '"]');
+  const btn = document.querySelector('[data-warm="' + slug + '"]');
+  if (btn) btn.disabled = true;
+  try {
+    const { ids } = await post({ action: 'ids', slug });
+    const jobs = ids.flatMap(id => [img(id, 'h480', 75), img(id, 's1600', 85), img(id, 's2048', 85), img(id, 's2560', 85)]);
+    let done = 0, next = 0;
+    const tick = () => { status.textContent = ' · preparing photos ' + Math.round(done / jobs.length * 100) + '% (keep this page open)'; };
+    tick();
+    await Promise.all(Array.from({ length: 4 }, async () => { while (next < jobs.length) { await loadImg(jobs[next++]); done++; tick(); } }));
+    status.textContent = ' · ready, photos open fast';
+  } catch (err) { if (status) status.textContent = ' · ' + err.message; }
+  if (btn) btn.disabled = false;
+}
+const addedSlug = new URLSearchParams(location.search).get('added');
+if (addedSlug) warm(addedSlug);
+
 document.addEventListener('click', async e => {
+  const w = e.target.closest('[data-warm]');
+  if (w) { warm(w.dataset.warm); return; }
   const d = e.target.closest('[data-delete]');
   if (d) {
     if (!confirm('Delete the link for "' + d.dataset.name + '"? It will stop working straight away. The photos stay in your Google Drive.')) return;

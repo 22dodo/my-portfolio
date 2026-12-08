@@ -27,6 +27,13 @@
   const GIS = 'https://accounts.google.com/gsi/client';
   const TOUCH = matchMedia('(hover: none)').matches;
   const THUMB_H = 480;
+  // Viewer size: as sharp as this screen can show (long edge × pixel density), capped.
+  // Smaller than the original, so it loads fast; zooming in loads the original.
+  // On the live site, images go through the site's cached image endpoint (imageProxy)
+  // and Netlify Image CDN (WebP/AVIF). Locally they come straight from Google.
+  const PROXY = C.imageProxy && !/^(localhost|127\.|\[::1\])/.test(location.hostname) ? C.imageProxy : '';
+  const cdn = (id, size, q) => `/.netlify/images?url=${encodeURIComponent(`${PROXY}/${id}/${size}`)}&q=${q}`;
+  const LARGE_PX = (px => px <= 1600 ? 1600 : px <= 2048 ? 2048 : 2560)(Math.max(screen.width, screen.height) * (devicePixelRatio || 1)); // a few fixed sizes, so cached copies are shared
 
   // ---------- helpers ----------
   const $ = (s, el = document) => el.querySelector(s);
@@ -144,10 +151,10 @@
       return {
         id: f.id, name: f.name, w, h, size: +f.size || 0, type: f.mimeType,
         date: exifDate(m.time) || f.createdTime,
-        thumb: px => tl ? `${tl}=h${px}` : `${lh}=h${px}`,
+        thumb: px => PROXY ? cdn(f.id, `h${px}`, 75) : tl ? `${tl}=h${px}` : `${lh}=h${px}`,
         thumbAlt: px => `${lh}=h${px}`,
-        full: tl ? `${tl}=s2400` : `${lh}=s2400`,
-        fullAlt: `${lh}=s2400`,
+        full: PROXY ? cdn(f.id, `s${LARGE_PX}`, 85) : tl ? `${tl}=s${LARGE_PX}` : `${lh}=s${LARGE_PX}`,
+        fullAlt: `${lh}=s${LARGE_PX}`,
         blobUrl: `${API}/files/${f.id}?alt=media&supportsAllDrives=true&key=${encodeURIComponent(C.apiKey)}`,
         directUrl: `https://drive.usercontent.google.com/download?id=${f.id}&export=download`,
       };
@@ -531,6 +538,16 @@
       $('#lb-res').textContent = ' · full resolution';
     }).catch(() => { if (token === lb.token) $('#lb-res').textContent = ''; });
   }
+  // Large versions already requested, so moving between photos is instant.
+  const prefetched = new Map();
+  function prefetch(p) {
+    if (!p || prefetched.has(p.id)) return;
+    const im = new Image();
+    im.decoding = 'async';
+    im.src = p.full;
+    prefetched.set(p.id, im);
+    if (prefetched.size > 12) prefetched.delete(prefetched.keys().next().value);
+  }
   function showPhoto(i) {
     const p = view.photos[i];
     if (!p) return;
@@ -551,10 +568,22 @@
     lb.img.classList.add('loading');
     let shown = false;
     const full = new Image();
-    full.onload = () => { if (token === lb.token && !lb.original) { shown = true; setLbImage(full.src); } };
-    full.onerror = () => { if (token === lb.token && !shown) loadOriginal(p, token); };
+    full.onload = () => {
+      if (token !== lb.token) return;
+      if (!lb.original) { shown = true; setLbImage(full.src); }
+      prefetch(view.photos[i + 1]); prefetch(view.photos[i - 1]); // get the neighbours ready
+    };
+    let triedAlt = false;
+    full.onerror = () => {
+      if (token !== lb.token || shown) return;
+      if (!triedAlt && p.fullAlt) { triedAlt = true; full.src = p.fullAlt; }
+      else loadOriginal(p, token);
+    };
+    const ready = prefetched.get(p.id);
+    if (ready?.complete && ready.naturalWidth) { shown = true; setLbImage(ready.src); }
     full.src = p.full;
-    setTimeout(() => { if (token === lb.token && !shown) loadOriginal(p, token); }, 2500);
+    // Only if the large version is really stuck, fetch the original file instead.
+    setTimeout(() => { if (token === lb.token && !shown) loadOriginal(p, token); }, 7000);
     if (TOUCH) getBlob(p).catch(() => {}); // warm up so "Save" opens the share sheet immediately
   }
   function setZoom(on, ev) {
@@ -570,6 +599,15 @@
     center();
     const p = view.photos[lb.i];
     if (!lb.original && p) loadOriginal(p, lb.token).then(() => { if (stage.classList.contains('zoomed')) requestAnimationFrame(center); });
+  }
+  // On a computer, start loading the large version when the pointer rests on a photo.
+  if (!TOUCH) {
+    let hoverTimer;
+    app.addEventListener('mouseover', e => {
+      const t = e.target.closest('.tile');
+      clearTimeout(hoverTimer);
+      if (t) hoverTimer = setTimeout(() => prefetch(view.photos[+t.dataset.i]), 120);
+    });
   }
   lb.img.addEventListener('click', e => { e.stopPropagation(); setZoom(!$('#lb-stage').classList.contains('zoomed'), e); });
   function openLightbox(photoId) {
