@@ -33,7 +33,7 @@
   // and Netlify Image CDN (WebP/AVIF). Locally they come straight from Google.
   const PROXY = C.imageProxy && !/^(localhost|127\.|\[::1\])/.test(location.hostname) ? C.imageProxy : '';
   const cdn = (id, size, q) => `/.netlify/images?url=${encodeURIComponent(`${PROXY}?id=${id}&s=${size}`)}&q=${q}`;
-  const LARGE_PX = Math.min(2560, Math.max(1200, Math.ceil(Math.max(screen.width, screen.height) * (devicePixelRatio || 1) / 100) * 100));
+  const LARGE_PX = (px => px <= 1600 ? 1600 : px <= 2048 ? 2048 : 2560)(Math.max(screen.width, screen.height) * (devicePixelRatio || 1)); // a few fixed sizes, so cached copies are shared
 
   // ---------- helpers ----------
   const $ = (s, el = document) => el.querySelector(s);
