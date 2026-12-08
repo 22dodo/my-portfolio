@@ -7,10 +7,10 @@ import s from "./about.module.css";
 export const metadata = { title: "About", description: "Geraldo Gosal: developer and photographer in Sydney." };
 
 const FACTS = [
-  ["Studied", "Bachelor of IT, University of Technology Sydney (2018–2021)"],
+  ["Studied", "Interaction Design, University of Technology Sydney"],
   ["Worked", "Software developer at DataQuest · Optical dispenser at Owndays · Sales at UNIQLO"],
   ["Builds with", "Java and Android, JavaScript and Next.js"],
-  ["Off-screen", "Photography, taking gadgets apart, two ragdoll cats"],
+  ["Off-screen", "Cycling, music, photography, building PCs"],
   ["Based in", "Sydney, Australia"],
 ];
 const PICS = [
@@ -26,11 +26,10 @@ export default function About() {
           <Image src="/assets/images/gallery/about.jpg" alt="Geraldo under a ceiling of lights" width={3438} height={4297} sizes="(max-width: 900px) 90vw, 40vw" priority />
         </Reveal>
         <div className={s.copy}>
-          <p className={s.lead}>I&apos;m a developer in Sydney. These days I work outside of tech, and I keep building things on the side.</p>
-          <p>I moved to Sydney in 2018 to finish high school, then studied IT at UTS. After graduating I worked as a software developer at DataQuest, helping build an Android payment terminal for petrol stations and fixing their point-of-sale systems when something went wrong on site.</p>
-          <p>Since then I&apos;ve worked in retail at UNIQLO and spent two years as an optical dispenser at Owndays, where I became the one people handed the tricky lens cuts and repairs to. It isn&apos;t software, but it taught me to be careful with details and to explain things to people who just want them to work.</p>
-          <p>Outside of work I keep making small things for myself: a Sydney transport app for Mac, Windows and iPhone, a manga reader for my phone, a setup that controls the lamp and projector in my room, and the photo-sharing pages on this site.</p>
-          <p>I also take a lot of photos, mostly on the street and when I travel. You can see some of them in the <a href="/gallery" className="ulink">gallery</a>.</p>
+          <p className={s.lead}>I&apos;m someone who&apos;s always been curious about how things work, whether it&apos;s a piece of technology, a new gadget, or an idea that can be turned into something useful.</p>
+          <p>With a background in Interaction Design from the University of Technology Sydney, I&apos;m interested in the intersection of technology, design, and everyday experiences. I enjoy exploring ideas, experimenting with different tools, and bringing concepts to life through prototyping and hands-on projects. For me, good design isn&apos;t necessarily about making things look complicated or impressive. It&apos;s about making things work well and feel intuitive to use.</p>
+          <p>Outside of design and technology, I enjoy cycling, listening to music, and photography. I also have a soft spot for the hardware side of things, whether that&apos;s building PCs, tinkering with electronics, or simply figuring out how something works.</p>
+          <p>I&apos;m always curious, always learning, and usually working on something new. I enjoy exploring different interests and seeing where they take me.</p>
           <dl className={s.facts}>
             {FACTS.map(([k, v]) => (<div key={k}><dt className="label">{k}</dt><dd>{v}</dd></div>))}
           </dl>
