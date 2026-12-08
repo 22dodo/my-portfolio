@@ -47,7 +47,7 @@ async function gate(req, json) {
 function page(status, body) {
   return new Response(`<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
-<title>Photo links</title><style>${CSS}</style></head><body><header class="top"><a href="/">Geraldo Gosal</a><span>Photo links · private</span></header><main>${body}</main><script>${JS}</script></body></html>`,
+<link rel="icon" href="/shared-photos/icon.svg" type="image/svg+xml"><title>Photo links</title><style>${CSS}</style></head><body><header class="top"><a href="/">Geraldo Gosal</a><span>Photo links · private</span></header><main>${body}</main><script>${JS}</script></body></html>`,
     { status, headers: { "Content-Type": "text/html; charset=utf-8", ...noStore } });
 }
 
