@@ -59,7 +59,7 @@ export default function HomePage() {
         <Reveal delay={120}>
           <span className="label">About</span>
           <p className={s.aboutText}>
-            Interaction Design grad from UTS. I make tech simple to use, take a lot of photos,
+            Interaction Design grad from UTS. I build small apps, take a lot of photos,
             and take gadgets apart.
           </p>
           <Link href="/about" className={s.pill}>More about me →</Link>

@@ -8,8 +8,9 @@ export const metadata = { title: "About", description: "Geraldo Gosal: developer
 
 const FACTS = [
   ["Studied", "Interaction Design, University of Technology Sydney"],
-  ["Focus", "Front-end development, prototyping, hardware"],
-  ["Off-screen", "Photography, music, hardware tinkering"],
+  ["Worked", "Software developer at DataQuest · Optical dispenser at Owndays · Sales at UNIQLO"],
+  ["Builds with", "Java and Android, JavaScript and Next.js"],
+  ["Off-screen", "Cycling, music, photography, building PCs"],
   ["Based in", "Sydney, Australia"],
 ];
 const PICS = [
@@ -26,9 +27,10 @@ export default function About() {
         </Reveal>
         <div className={s.copy}>
           <p className={s.lead}>An Interaction Design grad from the University of Technology Sydney, all about making tech simple and user-friendly.</p>
-          <p>Whether it&apos;s coursework or projects, my goal is building things that people find easy to use and, well, just plain like. I&apos;m most at home where prototyping and building meet.</p>
-          <p>Outside of work, you&apos;ll find me chilling with music and snapping photos. Music and photography let me unwind and bring a creative spin to life. It&apos;s my way of balancing the structured side of tech with something a bit more free-spirited.</p>
-          <p>When I&apos;m not in the digital world, I&apos;m diving into the hardware side of things: tinkering with gadgets and figuring out how they tick. It&apos;s not just a hobby; it keeps me on top of tech trends and keeps things fresh.</p>
+          <p>I&apos;m someone who&apos;s always been curious about how things work, whether it&apos;s a piece of technology, a new gadget, or an idea that can be turned into something useful.</p>
+          <p>With a background in Interaction Design from the University of Technology Sydney, I&apos;m interested in the intersection of technology, design, and everyday experiences. I enjoy exploring ideas, experimenting with different tools, and bringing concepts to life through prototyping and hands-on projects. For me, good design isn&apos;t necessarily about making things look complicated or impressive. It&apos;s about making things work well and feel intuitive to use.</p>
+          <p>Outside of design and technology, I enjoy cycling, listening to music, and photography. I also have a soft spot for the hardware side of things, whether that&apos;s building PCs, tinkering with electronics, or simply figuring out how something works.</p>
+          <p>I&apos;m always curious, always learning, and usually working on something new. I enjoy exploring different interests and seeing where they take me.</p>
           <dl className={s.facts}>
             {FACTS.map(([k, v]) => (<div key={k}><dt className="label">{k}</dt><dd>{v}</dd></div>))}
           </dl>
