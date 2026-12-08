@@ -4,11 +4,11 @@ import Reveal from "../components/Reveal";
 import { RESUME } from "@/data/site";
 import s from "./about.module.css";
 
-export const metadata = { title: "About", description: "Geraldo Gosal: interaction designer, developer and photographer in Sydney." };
+export const metadata = { title: "About", description: "Geraldo Gosal: developer and photographer in Sydney." };
 
 const FACTS = [
   ["Studied", "Interaction Design, University of Technology Sydney"],
-  ["Focus", "UI/UX design, front-end development, prototyping"],
+  ["Focus", "Front-end development, prototyping, hardware"],
   ["Off-screen", "Photography, music, hardware tinkering"],
   ["Based in", "Sydney, Australia"],
 ];
@@ -26,8 +26,8 @@ export default function About() {
         </Reveal>
         <div className={s.copy}>
           <p className={s.lead}>An Interaction Design grad from the University of Technology Sydney, all about making tech simple and user-friendly.</p>
-          <p>Whether it&apos;s coursework or projects, my goal is creating designs that people find easy to use and, well, just plain like. I&apos;m most at home in the UI/UX space, where research, prototyping and building meet.</p>
-          <p>Outside of the design hustle, you&apos;ll find me chilling with music and snapping photos. Music and photography let me unwind and bring a creative spin to life. It&apos;s my way of balancing the structured design world with something a bit more free-spirited.</p>
+          <p>Whether it&apos;s coursework or projects, my goal is building things that people find easy to use and, well, just plain like. I&apos;m most at home where prototyping and building meet.</p>
+          <p>Outside of work, you&apos;ll find me chilling with music and snapping photos. Music and photography let me unwind and bring a creative spin to life. It&apos;s my way of balancing the structured side of tech with something a bit more free-spirited.</p>
           <p>When I&apos;m not in the digital world, I&apos;m diving into the hardware side of things: tinkering with gadgets and figuring out how they tick. It&apos;s not just a hobby; it keeps me on top of tech trends and keeps things fresh.</p>
           <dl className={s.facts}>
             {FACTS.map(([k, v]) => (<div key={k}><dt className="label">{k}</dt><dd>{v}</dd></div>))}

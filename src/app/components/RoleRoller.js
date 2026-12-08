@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import s from "./Home.module.css";
 
-const ROLES = ["designer", "developer", "photographer", "tinkerer"];
+const ROLES = ["developer", "photographer", "tinkerer"];
 
 export default function RoleRoller() {
   const [i, setI] = useState(0);
