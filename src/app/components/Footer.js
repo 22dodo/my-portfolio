@@ -1,43 +1,38 @@
-// components/Footer.js
-
-import Script from "next/script";
 import Link from "next/link";
-import '@fortawesome/fontawesome-free/css/all.min.css';
+import Clock from "./Clock";
+import { RESUME, EMAIL } from "@/data/site";
+import s from "./Footer.module.css";
+
+const SOCIALS = [
+  { label: "Instagram", href: "https://www.instagram.com/22dodo__/" },
+  { label: "LinkedIn", href: "https://www.linkedin.com/in/geraldogosal/" },
+  { label: "GitHub", href: "https://github.com/22dodo" },
+  { label: "Resume", href: RESUME },
+];
 
 export default function Footer() {
   return (
-    <>
-      {/* Bootstrap JS for client-side functionality */}
-      <Script
-        src="https://cdn.jsdelivr.net/npm/bootstrap@5.2.0-beta1/dist/js/bootstrap.bundle.min.js"
-        integrity="sha384-pprn3073KE6tl6bjs2QrFaJGz5/SUsLqktiwsUTF55Jfv3qYSDhgCecCxMW52nD2"
-        crossOrigin="anonymous"
-        strategy="lazyOnload"
-      />
-
-      <footer className="text-center text-white">
-        <div className="container pt-4">
-          {/* Social Media Section */}
-          <section className="mb-4">
-            <Link href="mailto:geraldowwm@gmail.com">
-              <i className="fa-regular fa-envelope btn btn-link btn-floating btn-lg text-dark m-1" role="button" data-mdb-ripple-color="dark"></i>
-            </Link>
-            <Link href="https://www.instagram.com/22dodo__/">
-              <i className="fab fa-instagram btn btn-link btn-floating btn-lg text-dark m-1" role="button" data-mdb-ripple-color="dark"></i>
-            </Link>
-            <Link href="https://www.linkedin.com/in/geraldogosal/">
-              <i className="fab fa-linkedin btn btn-link btn-floating btn-lg text-dark m-1" role="button" data-mdb-ripple-color="dark"></i>
-            </Link>
-            <Link href="https://github.com/22dodo">
-              <i className="fab fa-github btn btn-link btn-floating btn-lg text-dark m-1" role="button" data-mdb-ripple-color="dark"></i>
-            </Link>
-          </section>
+    <footer className={s.foot}>
+      <div className="wrap">
+        <p className="label">Say hello</p>
+        <a href={`mailto:${EMAIL}`} className={s.big}>
+          Let&apos;s make<br />something <em>good.</em>
+          <span className={s.arrow} aria-hidden="true">→</span>
+        </a>
+        <div className={s.row}>
+          <a href={`mailto:${EMAIL}`} className={`${s.email} ulink`}>{EMAIL}</a>
+          <ul className={s.socials}>
+            {SOCIALS.map((x) => (
+              <li key={x.label}><a href={x.href} target="_blank" rel="noopener noreferrer" className="ulink">{x.label} ↗</a></li>
+            ))}
+          </ul>
         </div>
-
-        <div className="text-center text-dark p-3">
-          © {new Date().getFullYear()} Copyright
+        <div className={s.base}>
+          <span className="mono">© {new Date().getFullYear()} Geraldo Gosal</span>
+          <span className="mono"><Clock /></span>
+          <Link href="#main" className="mono ulink">Back to top ↑</Link>
         </div>
-      </footer>
-    </>
+      </div>
+    </footer>
   );
 }

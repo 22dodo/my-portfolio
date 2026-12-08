@@ -1,96 +1,52 @@
-// src/app/work/luze/page.js
-import Section from "@/app/components/Section";
-import Grid from "@/app/components/Grid";
-import CustomButton from "@/app/components/CustomButton";
-import ImageCard from "@/app/components/ImageCard";
-import List from "@/app/components/List";
+import { Block, Bullets, CaseHero, CaseStudy, Cover, Fig } from "../../components/Case";
 
+export const metadata = { title: "Luze", description: "Luze: a personal time-management iOS app with weekly productivity charts." };
+const I = "/assets/images/luze/";
 
-export default function luze() {
-    return (
-        <>
-            <Section>
-                <h1>Luze</h1>
-                <Grid className="row row-cols-1 row-cols-sm-1 row-cols-md-2 row-cols-lg-2">
-                    <div className="col">
-                        <h3>Overview</h3>
-                        <p>Luze is a personalised time management tool designed for the user to map out and structure their daily activities. It has the ability to provide visual insights (charts) in a weekly routine to keep track of your productivity progress.</p>
-                        <p>This was part one of the final open project for my IOS development class. The project ran for 4 weeks with a group of 4 people.</p>
-                    </div>
+export default function Luze() {
+  return (
+    <CaseStudy slug="luze">
+      <CaseHero slug="luze"
+        intro="A personal time planner for mapping out your day, with weekly charts that show where your hours actually went."
+        role="Visual design, front-end development, interaction, pitching"
+        duration="Apr – May 2021 · 4 weeks"
+        team="4 people · iOS development class" />
+      <Cover src={`${I}luzeMockup.png`} alt="Luze app mockup" />
 
-                    <div className="col">
-                        <h3>Role</h3>
-                        <p>Visual Design, Front-end Development, Interaction, Pitching.</p>
-                        <h3>Duration</h3>
-                        <p>April - May 2021 (4 weeks).</p>
-                    </div>
-                </Grid>
-            </Section>
+      <Block n={1} title="The problem">
+        <p>Time management is a problem almost everyone shares, so we set out to tackle it. The app focuses on three things:</p>
+        <Bullets items={[
+          <>Never missing a task<ul><li>Record important schedules</li><li>Check off whether a task is done</li></ul></>,
+          <>Using time efficiently<ul><li>Add and update tasks</li><li>See the day&apos;s tasks in time order</li></ul></>,
+          <>A balanced lifestyle<ul><li>An overview of the daily routine</li><li>Reflect on how the time was spent</li></ul></>,
+        ]} />
+      </Block>
 
-            <Section className="d-flex justify-content-center">
-                <ImageCard className="img-fluid mx-auto d-block rounded py-3" src="/assets/images/luze/luzeMockup.png" alt="Luze Mockup" />
-            </Section>
+      <Block n={2} title="Persona" tint>
+        <p>We created a persona to narrow down the audience and keep the whole team designing for the same person.</p>
+        <Fig src={`${I}persona.png`} alt="Luze user persona" />
+      </Block>
 
-            <Section title="The Problem">
-                <p>The idea behind the project stems from a common problem we have in society, which was time management. From this, we proposed an idea to solve such problems. We focused on 3 things within the application:</p>
-                <List
-                    items={[
-                        "Prevention for omitting tasks",
-                        [
-                            "Record important schedules",
-                            "A function to check whether the task is completed or not"
-                        ],
-                        "Efficient time management",
-                        [
-                            "Add & update tasks",
-                            "Obtain an overview of the scheduled daily tasks in timely order"
-                        ],
-                        "Balanced lifestyle",
-                        "Overview of daily routine",
-                        "Reflect on the managed time after analysis"
-                    ]}
-                />
-            </Section>
+      <Block n={3} title="Framework">
+        <p>The app runs natively from Xcode and is built from three parts: Swift for the logic, UIKit and Storyboard for the interface, and GitHub for collaboration.</p>
+        <Fig src={`${I}frameworkLuze.png`} alt="Luze technical framework" />
+        <Fig src={`${I}githubcommits.png`} alt="GitHub commit history" frame caption="Commit history" />
+        <Fig src={`${I}luzeDev.png`} alt="Luze in development" caption="In development" />
+        <Fig src={`${I}luzeDev2.png`} alt="Luze in development" />
+      </Block>
 
-            <Section title="Persona" className="body-luze-color">
-                <p>A persona was created to narrow down the target audience and to maintain cohesiveness between all team members.</p>
-                <ImageCard className="img-fluid mx-auto d-block m-auto" src="/assets/images/luze/persona.png" alt="Luze Persona" width={1200} height={600} />
-            </Section>
+      <Block n={4} title="Final product" tint>
+        <p>A preview from the final presentation of the app.</p>
+        <Fig src={`${I}luzeMockup2.png`} alt="Final Luze screens" />
+      </Block>
 
-            <Section title="Framework">
-                <p>The application was built with three main components that would run natively in XCode. The swift language was used to handle the back-end development, UIKits and Storyboard for the front-end development and GitHub served as a platform for our
-                    team to collaborate.</p>
-                <ImageCard className="img-fluid mx-auto d-block m-auto" src="/assets/images/luze/frameworkLuze.png" alt="Luze Framework" width={1200} height={600} />
-                <h5>Development</h5>
-                <ImageCard className="img-fluid mx-auto d-block m-auto" src="/assets/images/luze/githubcommits.png" alt="Luze Github" width={1200} height={600} />
-                <ImageCard className="img-fluid mx-auto d-block m-auto" src="/assets/images/luze/luzeDev.png" alt="Luze Development" width={1200} height={600} />
-                <ImageCard className="img-fluid mx-auto d-block m-auto" src="/assets/images/luze/luzeDev2.png" alt="Luze Development" width={1200} height={600} />
-            </Section>
-
-            <Section title="Final Product" className="body-luze-color">
-                <p>Here is a preview of the final presentation of the application.</p>
-                <ImageCard className="img-fluid mx-auto d-block m-auto" src="/assets/images/luze/luzeMockup2.png" alt="Luze Mockup v2" width={1200} height={600} />
-            </Section>
-
-            <Section title="Challenges">
-                <ol>
-                    <li>Time limitations</li>
-                    <ul>
-                        <li>Due to the strict time limit of 4 weeks, my team and I could not implement several features that we have discussed about beforehand. In the end, the app ran with few missing non-functional features and menus which could’ve been appended
-                            if more time was allocated. However, I learnt that time management; especially is developing a product is crucial.</li>
-                    </ul>
-                    <li>Conflict with GitHub</li>
-                    <ul>
-                        <li>As this was a group based project, we decided to host our code in GitHub as the main platform for collaboration. However, a few of the team members and I were still unfamiliar with GitHub and we would often have conflict between branches.
-                            This caused a substantial delay in our progress.</li>
-                    </ul>
-                    <li>UI</li>
-                    <ul>
-                        <li>During the final development, we had trouble setting up an appropriate UI aspect ratio and layout. This stemmed from being unable to automatically scale the screen for different device models and size.</li>
-                    </ul>
-                </ol>
-            </Section>
-
-        </>
-    );
+      <Block n={5} title="Challenges">
+        <Bullets items={[
+          <><b>Time.</b> With a strict four-week limit, we couldn&apos;t build several features we had planned, and the app shipped with a few non-essential menus missing. The lesson: time management matters most when you&apos;re building a product.</>,
+          <><b>Git conflicts.</b> We kept the code on GitHub, but some of us (me included) were new to it, and branch conflicts held us up a lot.</>,
+          <><b>Layout.</b> Late in development we struggled with aspect ratios and layout, because the screens didn&apos;t scale automatically across iPhone sizes.</>,
+        ]} />
+      </Block>
+    </CaseStudy>
+  );
 }
