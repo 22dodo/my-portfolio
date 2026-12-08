@@ -15,7 +15,7 @@ export const metadata = {
   openGraph: { title: "Geraldo Gosal", description: "Designer, developer & photographer in Sydney.", images: ["/assets/images/gallery/about.jpg"] },
 };
 
-export const viewport = { width: "device-width", initialScale: 1, themeColor: "#f2eee6" };
+export const viewport = { width: "device-width", initialScale: 1, themeColor: "#ffffff" };
 
 export default function RootLayout({ children }) {
   return (

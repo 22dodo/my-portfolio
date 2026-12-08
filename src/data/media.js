@@ -37,7 +37,6 @@ export const sizes = {
   "/assets/images/home/GrimRepair.png": [1441, 810],
   "/assets/images/home/Luze.png": [1440, 810],
   "/assets/images/home/Triviayay.png": [1440, 810],
-  "/assets/images/home/seaalpha.png": [1440, 810],
   "/assets/images/gallery/about.jpg": [3438, 4297],
   "/assets/images/gallery/profile2.jpg": [2773, 4160],
   "/assets/images/gallery/profile3.jpg": [2773, 4160],

@@ -28,7 +28,7 @@
 
 .fig { margin: 28px 0; }
 .fig img { width: 100%; height: auto; border-radius: var(--radius); }
-.frame { background: rgba(255,255,255,.55); padding: clamp(12px, 2vw, 24px); border-radius: calc(var(--radius) + 6px); box-shadow: inset 0 0 0 1px var(--line); }
+.frame { background: var(--paper-2); padding: clamp(12px, 2vw, 24px); border-radius: calc(var(--radius) + 6px); box-shadow: inset 0 0 0 1px var(--line); }
 .frame img { border-radius: 8px; }
 .fig figcaption { margin-top: 10px; font-size: 11px; }
 .figLink { position: relative; display: block; }

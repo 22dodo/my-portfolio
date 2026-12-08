@@ -32,6 +32,4 @@ export const projects = [
   },
 ];
 
-export const comingSoon = { title: "Sea Alpha", cover: "/assets/images/home/seaalpha.png" };
-
 export const projectBySlug = (slug) => projects.find((p) => p.slug === slug);
