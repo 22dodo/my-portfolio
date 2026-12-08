@@ -290,22 +290,35 @@
       },
       done(text) { if (text) m.textContent = text; el.querySelector('.bar')?.remove(); close(3200); return this; },
       error(text) { if (text) m.textContent = text; el.classList.add('err'); el.querySelector('.bar')?.remove(); close(7000); return this; },
+      action(text, label, fn) {
+        m.textContent = text; el.querySelector('.bar')?.remove();
+        const b = Object.assign(document.createElement('button'), { className: 'toast-act', textContent: label });
+        b.onclick = () => { b.disabled = true; fn(); };
+        el.append(b); close(30000); return this;
+      },
       close() { close(0); },
     };
   }
 
   // ---------- downloads ----------
+  // On phones, Safari only opens the share sheet ("Save Image") straight after a tap,
+  // so the file must already be downloaded when the tap happens. We fetch it ahead of
+  // time and keep the button in a "preparing" state until it's ready.
+  const SHARE_MAX = 6;
   const blobCache = new Map();
+  const blobReady = new Set();
   function getBlob(p) {
     if (!blobCache.has(p.id)) {
       const headers = isOwner() ? { Authorization: 'Bearer ' + auth.token } : {};
       const pr = fetch(p.blobUrl, { headers }).then(r => { if (!r.ok) throw new Error('Download failed (' + r.status + ')'); return r.blob(); });
-      pr.catch(() => blobCache.delete(p.id));
+      pr.then(() => { if (blobCache.get(p.id) === pr) blobReady.add(p.id); }, () => blobCache.delete(p.id));
       blobCache.set(p.id, pr);
-      if (blobCache.size > 6) blobCache.delete(blobCache.keys().next().value);
+      if (blobCache.size > SHARE_MAX + 2) { const k = blobCache.keys().next().value; blobCache.delete(k); blobReady.delete(k); }
     }
     return blobCache.get(p.id);
   }
+  const toFile = (p, blob) => new File([blob], p.name, { type: blob.type || p.type || 'image/jpeg' });
+  function setPreparing(btn, on) { btn.classList.toggle('preparing', on); btn.setAttribute('aria-busy', on); }
   function saveBlob(blob, name) {
     const url = URL.createObjectURL(blob);
     const a = Object.assign(document.createElement('a'), { href: url, download: name });
@@ -315,13 +328,21 @@
   async function downloadOne(p) {
     const t = toast(`Downloading ${p.name}…`);
     try {
+      // Safari only opens the share sheet right after a tap. If the file still has to
+      // download, the tap has expired by the time it arrives, so ask for one more tap.
+      const wasReady = blobReady.has(p.id);
       const blob = await getBlob(p);
       // On phones, the share sheet offers "Save Image" straight to the photo library.
       if (TOUCH && navigator.canShare) {
-        const file = new File([blob], p.name, { type: blob.type || p.type || 'image/jpeg' });
+        const file = toFile(p, blob);
         if (navigator.canShare({ files: [file] })) {
-          try { await navigator.share({ files: [file] }); t.close(); return; }
-          catch (e) { if (e.name === 'AbortError') { t.close(); return; } }
+          const share = async () => {
+            try { await navigator.share({ files: [file] }); t.close(); return true; }
+            catch (e) { if (e.name === 'AbortError') { t.close(); return true; } return false; }
+          };
+          if (wasReady && await share()) return;
+          t.action(`${p.name} is ready`, 'Save photo', async () => { if (!(await share())) { saveBlob(blob, p.name); t.done(`Downloaded ${p.name}`); } });
+          return;
         }
       }
       saveBlob(blob, p.name);
@@ -335,6 +356,13 @@
   async function downloadMany(photos, zipName) {
     if (!photos.length) return;
     if (photos.length === 1) return downloadOne(photos[0]);
+    if (TOUCH && navigator.canShare && photos.length <= SHARE_MAX && photos.every(p => blobReady.has(p.id))) {
+      const files = await Promise.all(photos.map(async p => toFile(p, await getBlob(p))));
+      if (navigator.canShare({ files })) {
+        try { await navigator.share({ files }); return; }
+        catch (e) { if (e.name === 'AbortError') return; }
+      }
+    }
     const t = toast(`Preparing ${plural(photos.length, 'photo')}…`).set(`Fetching 0 of ${photos.length}`, 0);
     try {
       await loadScript(JSZIP);
@@ -498,6 +526,14 @@
     const b = $('#sel-dl');
     b.innerHTML = `${ICON.download} Download${ps.length ? ` <span class="sub">${fmtSize(sumSize(ps))}</span>` : ''}`;
     b.disabled = !ps.length;
+    if (TOUCH && ps.length && ps.length <= SHARE_MAX) {
+      const pending = ps.filter(p => !blobReady.has(p.id));
+      setPreparing(b, pending.length > 0);
+      if (pending.length) {
+        b.innerHTML = `<span class="spin"></span> Preparing ${ps.length - pending.length} of ${ps.length}`;
+        pending.forEach(p => getBlob(p).then(() => { if (selected.has(p.id)) updateSelbar(); }, () => {}));
+      }
+    } else setPreparing(b, false);
     $('#sel-all').textContent = selected.size === view.photos.length ? 'Select none' : 'Select all';
   }
   $('#sel-cancel').onclick = () => setSelecting(false);
@@ -584,7 +620,15 @@
     full.src = p.full;
     // Only if the large version is really stuck, fetch the original file instead.
     setTimeout(() => { if (token === lb.token && !shown) loadOriginal(p, token); }, 7000);
-    if (TOUCH) getBlob(p).catch(() => {}); // warm up so "Save" opens the share sheet immediately
+    if (TOUCH) {
+      const dl = $('#lb-dl');
+      setPreparing(dl, !blobReady.has(p.id));
+      getBlob(p).then(() => {
+        if (token !== lb.token) return;
+        setPreparing(dl, false);
+        getBlob(view.photos[i + 1] || p).catch(() => {}); // and the next one, for swiping
+      }, () => { if (token === lb.token) setPreparing(dl, false); });
+    }
   }
   function setZoom(on, ev) {
     const stage = $('#lb-stage');

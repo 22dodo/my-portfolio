@@ -208,3 +208,10 @@ h1::after { content: ""; display: inline-block; width: 0.16em; height: 0.16em; m
 .topbar a::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--blue); }
 .tile.sel .check { color: #fff; }
 ::selection { background: var(--blue); color: #fff; }
+
+/* "Save photo" button in a toast, when the tap expired while the file downloaded */
+.toast .toast-act { display: block; width: 100%; margin-top: 10px; padding: 11px; border: 0; border-radius: 3px; background: var(--blue); color: #fff; font: 500 12px var(--mono); text-transform: uppercase; letter-spacing: .06em; cursor: pointer; }
+/* Download button while the file is still being fetched (phones need it ready before the tap) */
+.preparing { opacity: .6; }
+.lb-btn.preparing svg { display: none; }
+.lb-btn.preparing::before, .spin { content: ''; display: inline-block; width: 14px; height: 14px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: spin .8s linear infinite; box-sizing: border-box; }
