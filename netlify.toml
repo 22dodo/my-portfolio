@@ -1,0 +1,7 @@
+# Netlify Image CDN: resize and cache the shared photos (served from Google Drive)
+# close to visitors, in modern formats (WebP/AVIF).
+[images]
+  remote_images = [
+    "https://lh3\\.googleusercontent\\.com/d/.*",
+    "https://www\\.googleapis\\.com/drive/v3/files/.*",
+  ]
