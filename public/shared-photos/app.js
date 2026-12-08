@@ -29,6 +29,10 @@
   const THUMB_H = 480;
   // Viewer size: as sharp as this screen can show (long edge × pixel density), capped.
   // Smaller than the original, so it loads fast; zooming in loads the original.
+  // On the live site, images go through the site's cached image endpoint (imageProxy)
+  // and Netlify Image CDN (WebP/AVIF). Locally they come straight from Google.
+  const PROXY = C.imageProxy && !/^(localhost|127\.|\[::1\])/.test(location.hostname) ? C.imageProxy : '';
+  const cdn = (id, size, q) => `/.netlify/images?url=${encodeURIComponent(`${PROXY}?id=${id}&s=${size}`)}&q=${q}`;
   const LARGE_PX = Math.min(2560, Math.max(1200, Math.ceil(Math.max(screen.width, screen.height) * (devicePixelRatio || 1) / 100) * 100));
 
   // ---------- helpers ----------
@@ -147,10 +151,10 @@
       return {
         id: f.id, name: f.name, w, h, size: +f.size || 0, type: f.mimeType,
         date: exifDate(m.time) || f.createdTime,
-        thumb: px => tl ? `${tl}=h${px}` : `${lh}=h${px}`,
+        thumb: px => PROXY ? cdn(f.id, `h${px}`, 75) : tl ? `${tl}=h${px}` : `${lh}=h${px}`,
         thumbAlt: px => `${lh}=h${px}`,
-        full: tl ? `${tl}=s${LARGE_PX}` : `${lh}=s${LARGE_PX}`,
-        fullAlt: `https://drive.google.com/thumbnail?id=${f.id}&sz=s${LARGE_PX}`,
+        full: PROXY ? cdn(f.id, `s${LARGE_PX}`, 85) : tl ? `${tl}=s${LARGE_PX}` : `${lh}=s${LARGE_PX}`,
+        fullAlt: `${lh}=s${LARGE_PX}`,
         blobUrl: `${API}/files/${f.id}?alt=media&supportsAllDrives=true&key=${encodeURIComponent(C.apiKey)}`,
         directUrl: `https://drive.usercontent.google.com/download?id=${f.id}&export=download`,
       };
