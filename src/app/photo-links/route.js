@@ -4,7 +4,9 @@
 // SHARED_PHOTOS_PASSWORD, then redeploy. The browser asks for it (any username).
 //
 // Add a Google Drive folder link → it gets a short link /shared-photos/<name>.
-// Delete → that link stops working (the photos stay in Google Drive).
+// Delete → that link stops working (the photos stay in Google Drive), and the
+// site's cached copies of photos are cleared from Netlify's servers.
+import { purgeCache } from "@netlify/functions";
 import { createHash, timingSafeEqual } from "node:crypto";
 import { FOLDER, cleanId, countPhotos, drive, getLinks, saveLinks, siteConfig, slugify } from "../../lib/photoLinks";
 
@@ -62,7 +64,12 @@ export async function POST(req) {
     const next = links.filter((l) => l.slug !== body.slug);
     if (next.length === links.length) return Response.json({ error: "That link doesn't exist." }, { status: 404, headers: noStore });
     await saveLinks(next);
-    return Response.json({ ok: true }, { headers: noStore });
+    // Netlify can't clear only one folder's resized copies (clearing by tag
+    // misses them), so the whole site cache is cleared. Other links' photos are
+    // fetched from Google again the first time someone opens them.
+    let cleared = true;
+    try { await purgeCache(); } catch { cleared = false; }
+    return Response.json({ ok: true, cleared }, { headers: noStore });
   }
 
   if (body.action === "add") {
@@ -214,9 +221,13 @@ document.addEventListener('click', async e => {
   if (w) { warm(w.dataset.warm); return; }
   const d = e.target.closest('[data-delete]');
   if (d) {
-    if (!confirm('Delete the link for "' + d.dataset.name + '"? It will stop working straight away. The photos stay in your Google Drive.')) return;
+    if (!confirm('Delete the link for "' + d.dataset.name + '"? It will stop working straight away, and copies of its photos saved on Netlify are cleared. The photos stay in your Google Drive.\\n\\nOther links will load a little slower the first time afterwards (use Prepare to speed them up again).')) return;
     d.disabled = true;
-    try { await post({ action: 'delete', slug: d.dataset.delete }); location.replace(here); }
+    try {
+      const r = await post({ action: 'delete', slug: d.dataset.delete });
+      if (r && r.cleared === false) alert('Link deleted, but Netlify could not clear the saved copies of its photos right now. Redeploying the site in Netlify clears them.');
+      location.replace(here);
+    }
     catch (err) { alert(err.message); d.disabled = false; }
     return;
   }
