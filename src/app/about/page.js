@@ -7,9 +7,10 @@ import s from "./about.module.css";
 export const metadata = { title: "About", description: "Geraldo Gosal: developer and photographer in Sydney." };
 
 const FACTS = [
-  ["Studied", "Interaction Design, University of Technology Sydney"],
-  ["Focus", "Front-end development, prototyping, hardware"],
-  ["Off-screen", "Photography, music, hardware tinkering"],
+  ["Studied", "Bachelor of IT, University of Technology Sydney (2018–2021)"],
+  ["Worked", "Software developer at DataQuest · Optical dispenser at Owndays · Sales at UNIQLO"],
+  ["Builds with", "Java and Android, JavaScript and Next.js"],
+  ["Off-screen", "Photography, taking gadgets apart, two ragdoll cats"],
   ["Based in", "Sydney, Australia"],
 ];
 const PICS = [
@@ -25,10 +26,11 @@ export default function About() {
           <Image src="/assets/images/gallery/about.jpg" alt="Geraldo under a ceiling of lights" width={3438} height={4297} sizes="(max-width: 900px) 90vw, 40vw" priority />
         </Reveal>
         <div className={s.copy}>
-          <p className={s.lead}>An Interaction Design grad from the University of Technology Sydney, all about making tech simple and user-friendly.</p>
-          <p>Whether it&apos;s coursework or projects, my goal is building things that people find easy to use and, well, just plain like. I&apos;m most at home where prototyping and building meet.</p>
-          <p>Outside of work, you&apos;ll find me chilling with music and snapping photos. Music and photography let me unwind and bring a creative spin to life. It&apos;s my way of balancing the structured side of tech with something a bit more free-spirited.</p>
-          <p>When I&apos;m not in the digital world, I&apos;m diving into the hardware side of things: tinkering with gadgets and figuring out how they tick. It&apos;s not just a hobby; it keeps me on top of tech trends and keeps things fresh.</p>
+          <p className={s.lead}>I&apos;m a developer in Sydney. These days I work outside of tech, and I keep building things on the side.</p>
+          <p>I moved to Sydney in 2018 to finish high school, then studied IT at UTS. After graduating I worked as a software developer at DataQuest, helping build an Android payment terminal for petrol stations and fixing their point-of-sale systems when something went wrong on site.</p>
+          <p>Since then I&apos;ve worked in retail at UNIQLO and spent two years as an optical dispenser at Owndays, where I became the one people handed the tricky lens cuts and repairs to. It isn&apos;t software, but it taught me to be careful with details and to explain things to people who just want them to work.</p>
+          <p>Outside of work I keep making small things for myself: a Sydney transport app for Mac, Windows and iPhone, a manga reader for my phone, a setup that controls the lamp and projector in my room, and the photo-sharing pages on this site.</p>
+          <p>I also take a lot of photos, mostly on the street and when I travel. You can see some of them in the <a href="/gallery" className="ulink">gallery</a>.</p>
           <dl className={s.facts}>
             {FACTS.map(([k, v]) => (<div key={k}><dt className="label">{k}</dt><dd>{v}</dd></div>))}
           </dl>
