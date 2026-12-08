@@ -26,7 +26,8 @@ export default function About() {
           <Image src="/assets/images/gallery/about.jpg" alt="Geraldo under a ceiling of lights" width={3438} height={4297} sizes="(max-width: 900px) 90vw, 40vw" priority />
         </Reveal>
         <div className={s.copy}>
-          <p className={s.lead}>I&apos;m someone who&apos;s always been curious about how things work, whether it&apos;s a piece of technology, a new gadget, or an idea that can be turned into something useful.</p>
+          <p className={s.lead}>An Interaction Design grad from the University of Technology Sydney, all about making tech simple and user-friendly.</p>
+          <p>I&apos;m someone who&apos;s always been curious about how things work, whether it&apos;s a piece of technology, a new gadget, or an idea that can be turned into something useful.</p>
           <p>With a background in Interaction Design from the University of Technology Sydney, I&apos;m interested in the intersection of technology, design, and everyday experiences. I enjoy exploring ideas, experimenting with different tools, and bringing concepts to life through prototyping and hands-on projects. For me, good design isn&apos;t necessarily about making things look complicated or impressive. It&apos;s about making things work well and feel intuitive to use.</p>
           <p>Outside of design and technology, I enjoy cycling, listening to music, and photography. I also have a soft spot for the hardware side of things, whether that&apos;s building PCs, tinkering with electronics, or simply figuring out how something works.</p>
           <p>I&apos;m always curious, always learning, and usually working on something new. I enjoy exploring different interests and seeing where they take me.</p>
