@@ -1,38 +1,28 @@
-// src/app/layout.js
-import './globals.css'; // Custom global styles, if any
-import 'bootstrap/dist/css/bootstrap.min.css'; // Bootstrap CSS
-import Header from './components/Header';
-import Footer from './components/Footer';
-import Script from 'next/script'; // Import Next.js Script component
+import "./globals.css";
+import localFont from "next/font/local";
+import Header from "./components/Header";
+import Footer from "./components/Footer";
+
+const sans = localFont({ src: "./fonts/GeistVF.woff", variable: "--font-sans", weight: "100 900" });
+const mono = localFont({ src: "./fonts/GeistMonoVF.woff", variable: "--font-mono", weight: "100 900" });
 
 export const metadata = {
-  title: 'Geraldo Gosal',
-  description: 'Portfolio website of Geraldo Gosal, a Developer based in Sydney, AU.',
-  icons: {
-    icon: '/favicon.ico', // Placeholder, change to your favicon path
-  },
+  metadataBase: new URL("https://geraldogosal.netlify.app"),
+  title: { default: "Geraldo Gosal — Designer, developer & photographer", template: "%s · Geraldo Gosal" },
+  description: "Portfolio of Geraldo Gosal, an interaction designer, developer and photographer based in Sydney, AU.",
+  openGraph: { title: "Geraldo Gosal", description: "Designer, developer & photographer in Sydney.", images: ["/assets/images/gallery/about.jpg"] },
 };
 
-export const viewport = {
-  width: 'device-width',
-  initialScale: 1,
-};
+export const viewport = { width: "device-width", initialScale: 1, themeColor: "#ffffff" };
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="en">
+    <html lang="en" className={`${sans.variable} ${mono.variable}`}>
       <body>
+        <a href="#main" className="skip">Skip to content</a>
         <Header />
-        {children}
+        <main id="main">{children}</main>
         <Footer />
-        
-        {/* Bootstrap JavaScript bundle with Next.js Script component */}
-        <Script
-  src="https://cdn.jsdelivr.net/npm/bootstrap@5.2.0-beta1/dist/js/bootstrap.bundle.min.js"
-  integrity="sha384-pprn3073KE6tl6bjs2QrFaJGz5/SUsLqktiwsUTF55Jfv3qYSDhgCecCxMW52nD2"
-  crossOrigin="anonymous"
-  strategy="lazyOnload"
-/>
       </body>
     </html>
   );

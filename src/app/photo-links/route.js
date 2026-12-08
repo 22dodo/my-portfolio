@@ -47,7 +47,7 @@ async function gate(req, json) {
 function page(status, body) {
   return new Response(`<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
-<title>Photo links</title><style>${CSS}</style></head><body><main>${body}</main><script>${JS}</script></body></html>`,
+<title>Photo links</title><style>${CSS}</style></head><body><header class="top"><a href="/">Geraldo Gosal</a><span>Photo links · private</span></header><main>${body}</main><script>${JS}</script></body></html>`,
     { status, headers: { "Content-Type": "text/html; charset=utf-8", ...noStore } });
 }
 
@@ -167,22 +167,30 @@ export async function GET(req) {
 }
 
 const CSS = `
-:root{--bg:#f7f6f3;--fg:#1d1b19;--muted:#77716a;--line:#e6e2dc;--card:#fff;--accent:#1d1b19;--accent-fg:#fff;--blue:#2f6fed;color-scheme:light dark}
-@media (prefers-color-scheme:dark){:root{--bg:#131211;--fg:#f1eee9;--muted:#9a948c;--line:#2a2826;--card:#1c1b19;--accent:#f1eee9;--accent-fg:#131211}}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;-webkit-font-smoothing:antialiased}
-main{max-width:860px;margin:0 auto;padding:44px 20px 80px}h1{font-size:clamp(28px,4vw,40px);letter-spacing:-.02em;margin:0 0 8px}
-h2{font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:36px 0 12px}
-.sub{color:var(--muted);margin:0;max-width:62ch}.small{font-size:13px;margin-top:10px}
-.list{display:flex;flex-direction:column;gap:8px}
-.row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 12px 12px 18px;background:var(--card);border:1px solid var(--line);border-radius:14px}
-.row.fresh{border-color:var(--blue)}.info{min-width:0;display:flex;flex-direction:column}
-.url{font-size:13px;opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.meta{font-size:13px;color:var(--muted)}.warn{color:#c0392b}
+@font-face{font-family:"Geist";src:url("/shared-photos/fonts/GeistVF.woff") format("woff");font-weight:100 900;font-display:swap}
+@font-face{font-family:"Geist Mono";src:url("/shared-photos/fonts/GeistMonoVF.woff") format("woff");font-weight:100 900;font-display:swap}
+:root{--bg:#fff;--fg:#161513;--muted:#8b8578;--line:rgba(22,21,19,.12);--card:#fff;--accent:#161513;--accent-fg:#fff;--blue:#ff5a1f;--mono:"Geist Mono",ui-monospace,monospace;color-scheme:light}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.55 "Geist",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+::selection{background:var(--blue);color:#fff}
+.top{max-width:900px;margin:0 auto;padding:0 20px;height:60px;display:flex;align-items:center;justify-content:space-between;font:11px var(--mono);text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+.top a{color:var(--fg);text-decoration:none;font-size:12px;font-weight:600;display:inline-flex;align-items:center;gap:9px}.top a::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--blue)}
+main{max-width:900px;margin:0 auto;padding:36px 20px 80px}
+h1{font-size:clamp(44px,8vw,96px);line-height:.92;letter-spacing:-.045em;font-weight:500;margin:0 0 20px;padding-bottom:24px;border-bottom:1px solid var(--fg)}
+h1::after{content:"";display:inline-block;width:.16em;height:.16em;margin-left:.06em;background:var(--blue)}
+h2{font:500 11px var(--mono);text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:44px 0 12px}
+.sub{color:#57534b;margin:0;max-width:62ch}.small{font:11px/1.6 var(--mono);text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-top:12px}
+.list{display:flex;flex-direction:column;border-top:1px solid var(--fg)}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 0;border-bottom:1px solid var(--line)}
+.row.fresh{box-shadow:inset 3px 0 0 var(--blue);padding-left:14px}.info{min-width:0;display:flex;flex-direction:column;gap:2px}
+.info b{font-size:18px;font-weight:500;letter-spacing:-.02em}
+.url{font:12px var(--mono);opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.meta{font:11px var(--mono);text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}.warn{color:#c0392b}
 .btns{display:flex;gap:6px;flex:none}
-.btn{display:inline-flex;align-items:center;height:34px;padding:0 13px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--fg);font:inherit;font-size:14px;font-weight:550;cursor:pointer;text-decoration:none;white-space:nowrap}
-.btn:hover{border-color:var(--muted)}.btn.primary{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
+.btn{display:inline-flex;align-items:center;height:34px;padding:0 12px;border-radius:3px;border:1px solid var(--line);background:var(--card);color:var(--fg);font:500 11px var(--mono);text-transform:uppercase;letter-spacing:.06em;cursor:pointer;text-decoration:none;white-space:nowrap}
+.btn:hover{border-color:var(--fg)}.btn.primary{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}.btn.primary:hover{background:var(--blue);border-color:var(--blue)}
 .warm{margin-left:6px}.btn.danger{color:#c0392b}.btn.danger:hover{border-color:#c0392b}.btn:disabled{opacity:.5}
-form{display:flex;gap:8px}input{flex:1;min-width:0;height:42px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--fg);font:inherit}
-input.short{flex:0 1 220px}form .btn{height:42px;padding:0 20px}#msg{margin-top:10px}.err{color:#c0392b;margin:0}
+form{display:flex;gap:8px}input{flex:1;min-width:0;height:42px;padding:0 14px;border-radius:3px;border:1px solid var(--line);background:var(--card);color:var(--fg);font:inherit}
+input:focus{outline:2px solid var(--blue);outline-offset:-1px;border-color:transparent}
+input.short{flex:0 1 220px}form .btn{height:42px;padding:0 18px}#msg{margin-top:10px}.err{color:#c0392b;margin:0}
 @media (max-width:640px){.row{flex-direction:column;align-items:stretch}.btns{flex-wrap:wrap}form{flex-direction:column}input.short{flex:1}}`;
 
 const JS = `
