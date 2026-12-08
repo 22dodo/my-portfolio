@@ -1,8 +1,9 @@
 // Public: a resized photo from Google Drive, cached by Netlify so it loads fast.
-// GET ?id=<Drive file ID>&s=<size, e.g. s2560 or h480>
+// GET /photo-links/img/<Drive file ID>/<size, e.g. s2560 or h480>
+// (ID and size are in the path: Netlify Image CDN drops query strings of same-site sources.)
 // Only photos inside folders on the links list are served.
 // The photo page puts Netlify Image CDN in front of this (WebP/AVIF, cached at the edge).
-import { FOLDER, drive, getLinks, siteConfig } from "../../../lib/photoLinks";
+import { FOLDER, drive, getLinks, siteConfig } from "../../../../../lib/photoLinks";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -49,11 +50,9 @@ async function fetchWithRetry(url, tries = 4) {
   }
 }
 
-export async function GET(req) {
-  const url = new URL(req.url);
-  const origin = url.origin;
-  const id = url.searchParams.get("id") || "";
-  const size = url.searchParams.get("s") || "s1600";
+export async function GET(req, { params }) {
+  const origin = new URL(req.url).origin;
+  const { id, size } = await params;
   if (!/^[\w-]{10,}$/.test(id) || !/^[swh]\d{2,4}$/.test(size)) return new Response("Bad request", { status: 400 });
 
   try {

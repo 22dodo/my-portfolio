@@ -21,7 +21,7 @@ window.PHOTO_CONFIG = {
   adminUrl: "/photo-links",
 
   // Cached image endpoint on the website (faster than loading from Google each time).
-  imageProxy: "/photo-links/image",
+  imageProxy: "/photo-links/img",
 
   // Optional: OAuth web client ID. Lets you sign in on the site to upload photos,
   // create albums and remove photos. Leave empty to manage photos in Drive itself.

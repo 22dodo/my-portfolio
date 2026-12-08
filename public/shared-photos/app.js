@@ -32,7 +32,7 @@
   // On the live site, images go through the site's cached image endpoint (imageProxy)
   // and Netlify Image CDN (WebP/AVIF). Locally they come straight from Google.
   const PROXY = C.imageProxy && !/^(localhost|127\.|\[::1\])/.test(location.hostname) ? C.imageProxy : '';
-  const cdn = (id, size, q) => `/.netlify/images?url=${encodeURIComponent(`${PROXY}?id=${id}&s=${size}`)}&q=${q}`;
+  const cdn = (id, size, q) => `/.netlify/images?url=${encodeURIComponent(`${PROXY}/${id}/${size}`)}&q=${q}`;
   const LARGE_PX = (px => px <= 1600 ? 1600 : px <= 2048 ? 2048 : 2560)(Math.max(screen.width, screen.height) * (devicePixelRatio || 1)); // a few fixed sizes, so cached copies are shared
 
   // ---------- helpers ----------

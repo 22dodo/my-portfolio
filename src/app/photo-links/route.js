@@ -189,7 +189,7 @@ const post = async (data) => {
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 // Warm-up: load each photo through the same cached addresses the photo page uses,
 // so the first visitors don't wait for Google.
-const img = (id, size, q) => '/.netlify/images?url=' + encodeURIComponent('/photo-links/image?id=' + id + '&s=' + size) + '&q=' + q;
+const img = (id, size, q) => '/.netlify/images?url=' + encodeURIComponent('/photo-links/img/' + id + '/' + size) + '&q=' + q;
 const loadImg = src => new Promise(res => { const i = new Image(); i.onload = i.onerror = res; i.src = src; });
 async function warm(slug) {
   const status = document.querySelector('[data-warm-status="' + slug + '"]');
