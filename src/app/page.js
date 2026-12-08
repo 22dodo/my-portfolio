@@ -26,7 +26,7 @@ export default function HomePage() {
         </div>
         <div className={s.heroFoot}>
           <p className={s.intro}>
-            I design and build things people find easy to use, and spend the rest of my time behind a camera or
+            I build things people find easy to use, and spend the rest of my time behind a camera or
             taking gadgets apart to see how they tick.
           </p>
           <div className={s.ctas}>

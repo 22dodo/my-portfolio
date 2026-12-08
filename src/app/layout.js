@@ -8,9 +8,9 @@ const mono = localFont({ src: "./fonts/GeistMonoVF.woff", variable: "--font-mono
 
 export const metadata = {
   metadataBase: new URL("https://geraldogosal.netlify.app"),
-  title: { default: "Geraldo Gosal — Designer, developer & photographer", template: "%s · Geraldo Gosal" },
-  description: "Portfolio of Geraldo Gosal, an interaction designer, developer and photographer based in Sydney, AU.",
-  openGraph: { title: "Geraldo Gosal", description: "Designer, developer & photographer in Sydney.", images: ["/assets/images/gallery/about.jpg"] },
+  title: { default: "Geraldo Gosal — Developer & photographer", template: "%s · Geraldo Gosal" },
+  description: "Portfolio of Geraldo Gosal, a developer and photographer based in Sydney, AU.",
+  openGraph: { title: "Geraldo Gosal", description: "Developer & photographer in Sydney.", images: ["/assets/images/gallery/about.jpg"] },
 };
 
 export const viewport = { width: "device-width", initialScale: 1, themeColor: "#ffffff" };
