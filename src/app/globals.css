@@ -5,12 +5,12 @@
   --ink-2: #57534b;
   --ink-3: #8b8578;
   --line: rgba(22, 21, 19, 0.12);
-  --accent: #e4572e;
-  --radius: 14px;
+  --accent: #ff5a1f;
+  --radius: 3px;
   --pad: clamp(1.1rem, 4vw, 3.5rem);
   --max: 1360px;
   --ease: cubic-bezier(0.2, 0.7, 0.1, 1);
-  --serif: var(--font-serif), "Times New Roman", serif;
+  --serif: var(--font-sans), system-ui, sans-serif;
   --sans: var(--font-sans), system-ui, sans-serif;
   --mono: var(--font-mono), ui-monospace, monospace;
 }
@@ -22,14 +22,16 @@ body {
   background: var(--paper);
   color: var(--ink);
   font-family: var(--sans);
-  font-size: 17px;
-  line-height: 1.6;
+  font-size: 15px;
+  line-height: 1.55;
+  font-feature-settings: "ss01", "tnum";
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
 img { max-width: 100%; display: block; }
 a { color: inherit; text-decoration: none; }
-h1, h2, h3, h4 { margin: 0; font-weight: 400; line-height: 1.05; }
+h1, h2, h3, h4 { margin: 0; font-weight: 500; line-height: 1; }
+em { font-style: normal; color: var(--accent); }
 p { margin: 0 0 1em; }
 p:last-child { margin-bottom: 0; }
 ::selection { background: var(--accent); color: #fff; }
@@ -39,8 +41,8 @@ p:last-child { margin-bottom: 0; }
 .serif { font-family: var(--serif); }
 .mono, .label {
   font-family: var(--mono);
-  font-size: 12px;
-  letter-spacing: 0.06em;
+  font-size: 11px;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--ink-3);
 }
@@ -73,6 +75,6 @@ p:last-child { margin-bottom: 0; }
 
 /* Small shared bits used inside case studies */
 .chips { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; padding: 0; margin: 18px 0 0; }
-.chips li { padding: 8px 16px; border-radius: 99px; background: #fff; box-shadow: inset 0 0 0 1px var(--line); color: var(--ink); font-size: 15px; }
+.chips li { font-family: var(--mono); font-size: 12px !important; text-transform: uppercase; letter-spacing: .05em; padding: 7px 12px; border-radius: 3px; background: #fff; box-shadow: inset 0 0 0 1px var(--line); color: var(--ink); font-size: 15px; }
 .video { position: relative; aspect-ratio: 16 / 9; border-radius: var(--radius); overflow: hidden; background: #000; margin-top: 20px; }
 .video iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }

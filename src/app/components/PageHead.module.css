@@ -1,5 +1,5 @@
 .head { padding-top: clamp(40px, 8vh, 96px); padding-bottom: clamp(32px, 5vw, 64px); }
-.title { font-family: var(--serif); font-size: clamp(64px, 13vw, 200px); line-height: 0.9; letter-spacing: -0.03em; margin: 14px 0 0; animation: up 1s var(--ease) both; }
+.title { font-family: var(--serif); font-weight: 500; font-size: clamp(56px, 10vw, 160px); line-height: 0.9; letter-spacing: -0.045em; margin: 14px 0 0; animation: up 1s var(--ease) both; }
 .title em { color: var(--accent); }
-.sub { max-width: 46ch; margin-top: 28px; font-size: clamp(17px, 1.5vw, 20px); color: var(--ink-2); }
+.sub { max-width: 52ch; margin-top: 24px; font-size: clamp(15px, 1.2vw, 17px); color: var(--ink-2); }
 @keyframes up { from { opacity: 0; transform: translateY(30px); } }

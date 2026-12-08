@@ -1,6 +1,6 @@
 .foot { background: var(--ink); color: var(--paper); padding: clamp(64px, 12vw, 140px) 0 28px; margin-top: clamp(80px, 12vw, 160px); position: relative; }
 .foot :global(.label), .foot :global(.mono) { color: #9a948a; }
-.big { display: inline-block; font-family: var(--serif); font-size: clamp(54px, 11vw, 168px); line-height: 0.95; letter-spacing: -0.02em; margin: 18px 0 56px; transition: color 0.3s; }
+.big { display: inline-block; font-family: var(--serif); font-weight: 500; font-size: clamp(44px, 8vw, 128px); line-height: 0.95; letter-spacing: -0.045em; margin: 18px 0 56px; transition: color 0.3s; }
 .big em { color: var(--accent); }
 .arrow { display: inline-block; font-family: var(--sans); font-size: 0.4em; margin-left: 0.3em; vertical-align: middle; transition: transform 0.4s var(--ease); }
 .big:hover .arrow { transform: translateX(14px) rotate(-12deg); }
