@@ -445,7 +445,6 @@
           ${photos.length ? `<button class="btn primary" data-act="dl-all">${ICON.download} Download all${size ? ` <span class="sub">${fmtSize(size)}</span>` : ''}</button>
           <button class="btn" data-act="select">${ICON.select} Select</button>` : ''}
           <button class="btn" data-act="share-album">${ICON.share} Share album</button>
-          ${src.driveUrl ? `<a class="btn" href="${src.driveUrl(id)}" target="_blank" rel="noopener">${ICON.drive} Open in Google Drive</a>` : ''}
           ${owner ? `<button class="btn" data-act="upload">${ICON.upload} Upload photos</button>` : ''}
         </div>
       </header>
@@ -794,43 +793,43 @@
     }
   });
 
-  // Links deleted on the password-protected links page are turned off here.
-  async function isDeleted(id) {
-    if (!C.adminUrl || !id) return false;
-    try {
-      const r = await fetch(`${C.adminUrl}/status?id=${encodeURIComponent(id)}`, { cache: 'no-store' });
-      return r.ok && !!(await r.json()).deleted;
-    } catch { return false; }
+  // With a links page (adminUrl), only links in its list open: /shared-photos/<name>.
+  async function resolveLink(slug) {
+    const r = await fetch(`${C.adminUrl}/resolve?slug=${encodeURIComponent(slug)}`, { cache: 'no-store' });
+    if (r.status === 404) return null;
+    if (!r.ok) throw new Error('The photo service is unavailable right now. Try again in a minute.');
+    return r.json();
   }
   function renderRemoved() {
-    document.title = C.siteTitle = 'Link removed';
-    app.innerHTML = '<div class="state"><h2>This link has been removed</h2><p>Ask the person who sent it for a new link.</p></div>';
+    document.title = C.siteTitle = 'Link not available';
+    app.innerHTML = '<div class="state"><h2>This link isn’t available</h2><p>It may have been removed. Ask the person who sent it for a new link.</p></div>';
   }
 
   async function start() {
     if (DEMO) $('#banner').innerHTML = '<div class="banner"><b>Demo mode</b>: showing sample photos. Add your Google Drive details to <code>config.js</code> (see README.md) to show your own.</div>';
     if (MAKER) return renderMaker();
-    if (HIDDEN) {
+    if (C.adminUrl && !DEMO) {
+      if (!SLUG) {
+        // Plain address or an unlisted ?folder= link: nothing to show without a listed link.
+        if (LINK_FOLDER) return renderRemoved();
+        document.title = C.siteTitle;
+        app.innerHTML = `<div class="state"><h2>Photos are shared by link</h2><p>Use the link you were sent to see and download the photos.</p></div>`;
+        return;
+      }
+      loading();
+      try {
+        const hit = await resolveLink(SLUG);
+        if (!hit) return renderRemoved();
+        src.setRoot(hit.id);
+        C.siteTitle = hit.name;
+      } catch (e) { renderError(e); $('.back')?.remove(); renderFooter(); return; }
+    } else if (HIDDEN) {
       document.title = C.siteTitle;
       app.innerHTML = `<div class="state"><h2>Photos are shared by link</h2><p>Use the link you were sent to see and download the photos.</p></div>`;
       return;
-    }
-    if (SLUG && !LINK_FOLDER && !DEMO) {
-      // A short link: /shared-photos/<folder name>. Match the main folder or a folder inside it.
-      loading();
-      try {
-        const main = await src.info(C.rootFolderId);
-        const hit = (await src.shares()).find(f => f.slug === SLUG) || (slugify(main.name) === SLUG ? { id: main.id, name: main.name, main: true } : null);
-        if (!hit) throw new Error('There\u2019s no shared folder at this address. Check the link you were sent.');
-        // With hideIndex, the main folder's link shows only its own photos, never the other shared folders.
-        if (await isDeleted(hit.id)) return renderRemoved();
-        src.setRoot(hit.id, { noAlbums: hit.main && C.hideIndex });
-        C.siteTitle = hit.name;
-      } catch (e) { renderError(e); $('.back')?.remove(); renderFooter(); return; }
     } else if (LINK_FOLDER) {
       // A shared-folder link: title the page after the folder.
       loading();
-      if (await isDeleted(LINK_FOLDER)) return renderRemoved();
       try { C.siteTitle = (await src.info(LINK_FOLDER)).name; }
       catch (e) { renderError(e); $('.back')?.remove(); renderFooter(); return; }
     }
