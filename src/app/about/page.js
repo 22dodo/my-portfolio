@@ -14,7 +14,7 @@ const FACTS = [
   ["Based in", "Sydney, Australia"],
 ];
 const PICS = [
-  ["image26.jpg", 2773, 4160], ["profile2.jpg", 2773, 4160], ["profile3.jpg", 2773, 4160], ["profile4.jpg", 2688, 4032],
+  ["profile1.jpg", 2773, 4160], ["profile2.jpg", 2773, 4160], ["profile3.jpg", 2773, 4160], ["profile4.jpg", 2688, 4032],
 ];
 
 export default function About() {

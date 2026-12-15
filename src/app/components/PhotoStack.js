@@ -2,12 +2,13 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useRef } from "react";
+import { gallery } from "@/data/gallery";
 import s from "./Home.module.css";
 
 const PHOTOS = [
-  { src: "/assets/images/gallery/image40.jpg", w: 4160, h: 6240, alt: "Ferry seats facing the window" },
-  { src: "/assets/images/gallery/image13.jpg", w: 4160, h: 6240, alt: "Cherry blossom in front of a red building" },
-  { src: "/assets/images/gallery/image1.jpg", w: 6240, h: 4160, alt: "A white taxi on a city street" },
+  gallery[9], // pagoda
+  gallery[19], // cherry blossom
+  gallery[7], // Mount Fuji
 ];
 
 // Three prints on the table; they lean towards the pointer and fan out on hover.

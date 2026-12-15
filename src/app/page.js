@@ -7,6 +7,7 @@ import ProjectIndex from "./components/ProjectIndex";
 import Reveal from "./components/Reveal";
 import RoleRoller from "./components/RoleRoller";
 import s from "./components/Home.module.css";
+import { gallery } from "@/data/gallery";
 
 export default function HomePage() {
   return (
@@ -47,7 +48,7 @@ export default function HomePage() {
       <section className={s.section}>
         <Reveal className={`wrap ${s.head}`}>
           <h2 className={s.h2}>From the camera roll</h2>
-          <Link href="/gallery" className="label ulink">All 49 photos →</Link>
+          <Link href="/gallery" className="label ulink">All {gallery.length} photos →</Link>
         </Reveal>
         <FilmStrip />
       </section>

@@ -29,7 +29,7 @@ export default function Gallery({ photos }) {
       <div className={s.grid}>
         {photos.map((ph, i) => (
           <button key={ph.src} className={s.cell} onClick={() => setOpen(i)} aria-label={`Open photo ${i + 1}`}>
-            <Image src={ph.src} alt={`Photo ${i + 1}`} width={ph.w} height={ph.h}
+            <Image src={ph.src} alt={ph.alt || `Photo ${i + 1}`} width={ph.w} height={ph.h}
               sizes="(max-width: 600px) 50vw, (max-width: 1100px) 33vw, 25vw" />
             <span className={`mono ${s.no}`}>{String(i + 1).padStart(2, "0")}</span>
           </button>
@@ -42,7 +42,7 @@ export default function Gallery({ photos }) {
           onTouchStart={(e) => (startX = e.touches[0].clientX)}
           onTouchEnd={(e) => { if (startX === null) return; const dx = e.changedTouches[0].clientX - startX; if (Math.abs(dx) > 50) go(dx < 0 ? 1 : -1); startX = null; }}>
           <div className={s.stage} onClick={(e) => e.target === e.currentTarget && setOpen(-1)}>
-            <Image key={p.src} src={p.src} alt={`Photo ${open + 1}`} width={p.w} height={p.h} sizes="100vw" quality={85} className={s.big} priority />
+            <Image key={p.src} src={p.src} alt={p.alt || `Photo ${open + 1}`} width={p.w} height={p.h} sizes="100vw" quality={85} className={s.big} priority />
           </div>
           <div className={s.bar}>
             <span className="mono">{String(open + 1).padStart(2, "0")} / {n}</span>
